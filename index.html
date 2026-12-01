@@ -1337,22 +1337,99 @@
       }
 
       /* =========================================================
-         7. CHALLENGE PREPARATION & RENDERING
+         9. MISSION LIFECYCLE & LEADERBOARD
          ========================================================= */
-      function prepareChallenge() {
-        const ch = CHALLENGES[state.idx];
-        state.hintUsed = false;
-        state.consecErr = 0;
-        state.codeBuf = '';
-        state.dinState = {};
-        state.jumperFirst = null;
-        state.jumperWires = [];
-        state.seqPicked = [];
-        state.dialVal = 1;
+      function startMission() {
+        ensureAudio(); sfxWin();
+        state = {
+          ...state, phase: 'playing', team: $('inputTeam').value.trim() || 'OPERATORE',
+          idx: 0, time: INITIAL_SEC, emerg: false, tokens: 4, totalErr: 0, locked: false, zoom: 1.0
+        };
+        $('hudTeamBadge').textContent = `OPERATORE: ${state.team.toUpperCase()}`;
+        $('screenStart').classList.add('hidden');
+        $('screenReport').classList.add('hidden');
+        $('screenGame').classList.remove('hidden');
+        $('hudActiveBar').classList.remove('hidden'); $('hudActiveBar').classList.add('flex');
+        $('btnReset').classList.remove('hidden');
+        $('sysDot').className = 'w-3 h-3 rounded-full bg-amber-400 animate-pulse shadow-[0_0_10px_#ffb300]';
 
-        if (ch.type === 'din') {
-          ch.modules.forEach((m) => { state.dinState[m.id] = m.init; });
+        renderSchematic(1);
+        prepareChallenge();
+        renderSynoptic(false);
+        renderTimer();
+        renderChallenge();
+
+        clearTimers();
+        mainTimer = setInterval(() => {
+          if (state.phase !== 'playing' || state.emerg) return;
+          state.time--;
+          renderTimer();
+          if (state.time <= 0) { clearTimers(); sfxErr(); $('modalTimeout').classList.remove('hidden'); }
+        }, 1000);
+      }
+
+      function getRank() {
+        if (state.emerg) return { l: 'C', t: 'Apprendista Elettricista' };
+        if (state.totalErr <= 2 && state.time > 900) return { l: 'S', t: 'Ingegnere Capo Automazione' };
+        if (state.totalErr <= 6 && state.time > 300) return { l: 'A', t: 'Tecnico Specializzato' };
+        if (state.totalErr <= 12) return { l: 'B', t: 'Manutentore di Linea' };
+        return { l: 'C', t: 'Apprendista Elettricista' };
+      }
+
+      async function submitScoreToLeaderboard() {
+        const box = $('leaderboardStatusBox');
+        const txt = $('leaderboardStatusText');
+        const retryBtn = $('btnRetrySubmit');
+
+        box.className = 'mb-4 px-4 py-3 rounded-xl bg-slate-900/90 border border-cyan-500/50 flex flex-wrap items-center justify-between gap-2 text-xs';
+        txt.className = 'font-bold text-cyan-300';
+        txt.textContent = '⏳ Invio punteggio alla Classifica Live...';
+        retryBtn.classList.add('hidden');
+
+        const r = getRank();
+        const elapsedSec = state.emerg ? INITIAL_SEC : Math.max(0, INITIAL_SEC - state.time);
+        const payload = {
+          squadra: state.team.toUpperCase(),
+          tempoSecondi: elapsedSec,
+          tempoTesto: state.emerg ? '>60:00' : fmt(elapsedSec),
+          errori: state.totalErr,
+          indizi: 4 - state.tokens,
+          rango: r.l
+        };
+
+        try {
+          const res = await fetch('/api/classifica', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+
+          box.className = 'mb-4 px-4 py-3 rounded-xl bg-emerald-950/50 border border-emerald-500/70 flex flex-wrap items-center justify-between gap-2 text-xs';
+          txt.className = 'font-bold text-emerald-400';
+          txt.textContent = '✅ Punteggio registrato in Classifica Live!';
+        } catch (err) {
+          box.className = 'mb-4 px-4 py-3 rounded-xl bg-red-950/50 border border-red-500/70 flex flex-wrap items-center justify-between gap-2 text-xs';
+          txt.className = 'font-bold text-red-400';
+          txt.textContent = '⚠️ Server classifica non raggiungibile';
+          retryBtn.classList.remove('hidden');
         }
+      }
+
+      function finishMission() {
+        state.phase = 'done'; clearTimers(); sfxWin();
+        $('sysDot').className = 'w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_12px_#00e676]';
+        const r = getRank();
+        $('repRank').textContent = r.l; $('repRankTitle').textContent = r.t;
+        $('repTeam').textContent = state.team.toUpperCase();
+        $('repUsed').textContent = state.emerg ? '> 60:00 (Emerg.)' : fmt(INITIAL_SEC - state.time);
+        $('repRem').textContent = state.emerg ? '00:00' : fmt(state.time);
+        $('repErr').textContent = String(state.totalErr);
+        $('repHints').textContent = `${4 - state.tokens}/4`;
+        $('screenGame').classList.add('hidden');
+        $('screenReport').classList.remove('hidden');
+        submitScoreToLeaderboard();
+      }
         if (ch.type === 'sequence') {
           state.seqShuffled = shuffle(ch.steps.map((text, order) => ({ text, order })));
         }
@@ -1650,16 +1727,15 @@
       }
 
       /* =========================================================
-         9. MISSION LIFECYCLE & LEADERBOARD
+         9. MISSION LIFECYCLE
          ========================================================= */
       function startMission() {
         ensureAudio(); sfxWin();
-        const opName = $('inputTeam').value.trim() || 'OPERATORE-01';
         state = {
-          ...state, phase: 'playing', team: opName,
+          ...state, phase: 'playing', team: $('inputTeam').value.trim() || 'SQUADRA TECNICA',
           idx: 0, time: INITIAL_SEC, emerg: false, tokens: 4, totalErr: 0, locked: false, zoom: 1.0
         };
-        $('hudTeamBadge').textContent = `OPERATORE: ${state.team.toUpperCase()}`;
+        $('hudTeamBadge').textContent = state.team.toUpperCase();
         $('screenStart').classList.add('hidden');
         $('screenReport').classList.add('hidden');
         $('screenGame').classList.remove('hidden');
@@ -1690,46 +1766,6 @@
         return { l: 'C', t: 'Apprendista Elettricista' };
       }
 
-      async function submitScoreToLeaderboard() {
-        const box = $('leaderboardStatusBox');
-        const txt = $('leaderboardStatusText');
-        const retryBtn = $('btnRetrySubmit');
-
-        box.className = 'mb-4 px-4 py-3 rounded-xl bg-slate-900/90 border border-cyan-500/50 flex flex-wrap items-center justify-between gap-2 text-xs';
-        txt.className = 'font-bold text-cyan-300';
-        txt.textContent = '⏳ Invio punteggio alla Classifica Live...';
-        retryBtn.classList.add('hidden');
-
-        const r = getRank();
-        const elapsedSec = state.emerg ? INITIAL_SEC : Math.max(0, INITIAL_SEC - state.time);
-        const payload = {
-          squadra: state.team.toUpperCase(),
-          tempoSecondi: elapsedSec,
-          tempoTesto: state.emerg ? '>60:00' : fmt(elapsedSec),
-          errori: state.totalErr,
-          indizi: 4 - state.tokens,
-          rango: r.l
-        };
-
-        try {
-          const res = await fetch('/api/classifica', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-
-          box.className = 'mb-4 px-4 py-3 rounded-xl bg-emerald-950/50 border border-emerald-500/70 flex flex-wrap items-center justify-between gap-2 text-xs';
-          txt.className = 'font-bold text-emerald-400';
-          txt.textContent = '✅ Punteggio registrato in Classifica Live!';
-        } catch (err) {
-          box.className = 'mb-4 px-4 py-3 rounded-xl bg-red-950/50 border border-red-500/70 flex flex-wrap items-center justify-between gap-2 text-xs';
-          txt.className = 'font-bold text-red-400';
-          txt.textContent = '⚠️ Server classifica non raggiungibile';
-          retryBtn.classList.remove('hidden');
-        }
-      }
-
       function finishMission() {
         state.phase = 'done'; clearTimers(); sfxWin();
         $('sysDot').className = 'w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_12px_#00e676]';
@@ -1742,7 +1778,6 @@
         $('repHints').textContent = `${4 - state.tokens}/4`;
         $('screenGame').classList.add('hidden');
         $('screenReport').classList.remove('hidden');
-        submitScoreToLeaderboard();
       }
 
       function resetAll() {
@@ -1802,5 +1837,29 @@
       });
     })();
   </script>
+<script>
+  // Intercetta l'invio a /api/classifica del Livello 1 per sbloccare il Livello 2
+  const _origFetch = window.fetch;
+  window.fetch = function(url, opts) {
+    if (typeof url === 'string' && url.includes('/api/classifica') && opts?.method === 'POST') {
+      try {
+        const body = JSON.parse(opts.body);
+        localStorage.setItem('torre_operatore', body.squadra || 'OPERATORE-01');
+        localStorage.setItem('torre_liv1_ok', '1');
+        // Mostra pulsante di passaggio al Livello 2 nel modale di vittoria
+        if (!document.getElementById('btnNextLiv2')) {
+          const btn = document.createElement('a');
+          btn.id = 'btnNextLiv2';
+          btn.href = 'livello2.html';
+          btn.textContent = '▶ ACCEDI AL LIVELLO 2: ACCESSI & CABINA';
+          btn.style.cssText = 'display:block;margin:14px auto 0;padding:12px 18px;background:#22c55e;color:#052e16;font-weight:bold;text-align:center;text-decoration:none;border-radius:6px;letter-spacing:1px;';
+          const box = document.getElementById('rankSendStatus') || document.body;
+          box.parentNode.appendChild(btn);
+        }
+      } catch (e) {}
+    }
+    return _origFetch.apply(this, arguments);
+  };
+</script>
 </body>
 </html>
