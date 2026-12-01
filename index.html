@@ -1,0 +1,1708 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PROGETTO TORRE — Livello 1: CUORE MOTORE</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-dark: #0b1118;
+      --panel-bg: #111a24;
+      --cyan: #00e5ff;
+      --amber: #ffb300;
+      --emerald: #00e676;
+      --danger: #ff3d57;
+    }
+
+    body {
+      font-family: 'JetBrains Mono', monospace;
+      background-color: var(--bg-dark);
+      color: #e2f1ff;
+      background-image:
+        linear-gradient(rgba(0, 229, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 229, 255, 0.03) 1px, transparent 1px);
+      background-size: 26px 26px;
+      overflow-x: hidden;
+    }
+
+    .font-tech { font-family: 'Orbitron', 'JetBrains Mono', monospace; }
+
+    .hmi-panel {
+      background: linear-gradient(180deg, #131e2b 0%, #0d151f 100%);
+      border: 1px solid #233447;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 8px 24px rgba(0,0,0,0.55);
+    }
+
+    .cad-viewport {
+      background-color: #f8fafc;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.2) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.2) 1px, transparent 1px);
+      background-size: 20px 20px;
+      overflow: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #475569 #e2e8f0;
+    }
+
+    .cad-svg-wrapper {
+      transform-origin: top left;
+      transition: transform 0.16s ease-out;
+      display: inline-block;
+      min-width: 100%;
+    }
+
+    /* Probe Mode Interactive Hitboxes on CAD SVG */
+    .probe-active .cad-viewport {
+      cursor: crosshair;
+      box-shadow: inset 0 0 0 3px #00e5ff;
+    }
+    .cad-hitbox {
+      fill: transparent;
+      stroke: transparent;
+      stroke-width: 2.5;
+      pointer-events: none;
+      transition: fill 0.15s ease, stroke 0.15s ease;
+    }
+    .probe-active .cad-hitbox {
+      pointer-events: all;
+      cursor: crosshair;
+    }
+    .probe-active .cad-hitbox:hover {
+      fill: rgba(0, 229, 255, 0.18);
+      stroke: #0284c7;
+      stroke-dasharray: 5 3;
+    }
+    .cad-hitbox.flash-wrong {
+      fill: rgba(255, 61, 87, 0.35) !important;
+      stroke: #ff3d57 !important;
+    }
+    .cad-hitbox.flash-right {
+      fill: rgba(0, 230, 118, 0.35) !important;
+      stroke: #00e676 !important;
+    }
+
+    /* Keypad Buttons */
+    .hmi-key {
+      background: linear-gradient(180deg, #1f2e40 0%, #141e2b 100%);
+      border: 1px solid #324861;
+      box-shadow: 0 3px 0 #090e14, inset 0 1px 0 rgba(255,255,255,0.08);
+      transition: transform 0.06s ease, border-color 0.15s ease;
+      user-select: none;
+    }
+    .hmi-key:hover { border-color: #00e5ff; color: #00e5ff; }
+    .hmi-key:active { transform: translateY(2px); box-shadow: 0 1px 0 #090e14; }
+
+    /* Animations */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .animate-shake { animation: shake 0.35s ease-in-out; }
+
+    @keyframes alarmFlash {
+      0%, 100% { background-color: rgba(130, 10, 24, 0.93); }
+      50% { background-color: rgba(200, 16, 36, 0.96); }
+    }
+    .lockout-bg { animation: alarmFlash 0.85s infinite; }
+
+    @keyframes flowDash {
+      to { stroke-dashoffset: -24; }
+    }
+    .bus-flow { animation: flowDash 0.8s linear infinite; }
+
+    @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes spinMed { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes spinFast { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes pulleyAlt {
+      0% { transform: rotate(0deg); }
+      45% { transform: rotate(210deg); }
+      55% { transform: rotate(210deg); }
+      100% { transform: rotate(0deg); }
+    }
+    @keyframes cabinRide {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-58px); }
+    }
+    @keyframes beaconSweep {
+      0%, 100% { opacity: 0.3; }
+      50% { opacity: 1; }
+    }
+    @keyframes sparkBurst {
+      0% { transform: scale(0.4); opacity: 1; }
+      100% { transform: scale(1.8); opacity: 0; }
+    }
+
+    .fan-slow { transform-origin: 245px 195px; animation: spinSlow 2.2s linear infinite; }
+    .fan-med { transform-origin: 245px 195px; animation: spinMed 1.0s linear infinite; }
+    .fan-fast { transform-origin: 245px 195px; animation: spinFast 0.38s linear infinite; }
+    .pulley-spin { transform-origin: 410px 135px; animation: pulleyAlt 4.5s ease-in-out infinite; }
+    .cabin-move { animation: cabinRide 4.5s ease-in-out infinite; }
+    .beacon-glow { animation: beaconSweep 0.9s ease-in-out infinite; }
+    .spark-ring { animation: sparkBurst 0.65s ease-out forwards; }
+
+    /* Custom Range Slider for Timer Dial */
+    input[type="range"].timer-dial {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 10px;
+      border-radius: 999px;
+      background: #1e293b;
+      outline: none;
+      border: 1px solid #334155;
+    }
+    input[type="range"].timer-dial::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ffb300;
+      border: 3px solid #0b1118;
+      box-shadow: 0 0 10px #ffb300;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- =========================================================
+       TOP HUD BAR
+       ========================================================= -->
+  <header class="w-full border-b border-slate-800 bg-[#0a1017]/95 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-[1680px] mx-auto px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+      <!-- Title & Tavola Badge -->
+      <div class="flex items-center gap-2.5">
+        <div id="sysDot" class="w-3 h-3 rounded-full bg-red-500 animate-pulse shadow-[0_0_10px_#ff3d57]"></div>
+        <div>
+          <h1 class="font-tech text-sm sm:text-lg tracking-wider text-cyan-400 leading-none">
+            PROGETTO TORRE <span class="text-emerald-400">// LIV. 1: CUORE MOTORE</span>
+          </h1>
+          <div class="flex items-center gap-2 mt-0.5">
+            <span id="hudTavolaBadge" class="text-[10px] font-bold text-amber-300 tracking-wider">TAVOLA 1/4</span>
+            <span id="hudTeamBadge" class="hidden sm:inline text-[10px] text-slate-400 border-l border-slate-700 pl-2">SQUADRA</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 16-Segment Power Restoration Bar + Timer + Tokens -->
+      <div id="hudActiveBar" class="hidden flex-wrap items-center gap-3">
+        <!-- 16-segment bar -->
+        <div class="flex flex-col">
+          <div class="flex items-center justify-between text-[10px] font-bold mb-0.5">
+            <span class="text-slate-400">RIPRISTINO POTENZA</span>
+            <span id="hudPowerPct" class="text-emerald-400">0% (0/16)</span>
+          </div>
+          <div id="hudSegments" class="flex items-center gap-0.5"></div>
+        </div>
+
+        <!-- Timer -->
+        <div class="bg-black/80 border border-slate-700 px-2.5 py-1 rounded-lg flex items-center gap-1.5">
+          <span class="text-[9px] text-slate-400 hidden sm:inline">TIMER</span>
+          <span id="hudTimer" class="font-tech text-xl sm:text-2xl text-emerald-400 tracking-widest leading-none">60:00</span>
+        </div>
+
+        <!-- Tokens -->
+        <div class="bg-slate-900 border border-slate-700 px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-amber-300" title="Gettoni Capo Officina (-2:00)">
+          💡 <span id="hudTokens">4/4</span>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="flex items-center gap-1.5">
+        <button id="btnMute" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900 hover:border-cyan-400 text-xs font-bold text-slate-200">
+          <span id="muteIcon">🔊</span>
+        </button>
+        <button id="btnReset" type="button" class="hidden px-2.5 py-1.5 rounded-lg border border-red-900/70 bg-red-950/40 hover:border-red-500 text-xs font-bold text-red-300">
+          RESET
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       MAIN AREA
+       ========================================================= -->
+  <main class="flex-1 w-full max-w-[1680px] mx-auto px-3 sm:px-4 py-3 flex flex-col justify-center">
+
+    <!-- 1. START SCREEN -->
+    <section id="screenStart" class="max-w-3xl mx-auto w-full hmi-panel rounded-2xl p-6 sm:p-8 border-t-4 border-t-cyan-400">
+      <div class="flex flex-wrap items-center gap-2 mb-3">
+        <span class="px-2.5 py-1 rounded bg-red-500/20 border border-red-500 text-red-400 text-xs font-bold tracking-widest animate-pulse">
+          BLACKOUT SALA MACCHINE
+        </span>
+        <span class="text-xs font-tech text-cyan-400">16 INTERVENTI PRATICI // ZERO QUIZ A CROCETTE</span>
+      </div>
+
+      <h2 class="font-tech text-2xl sm:text-3xl text-white mb-3">
+        PROGETTO TORRE — LIVELLO 1: CUORE MOTORE
+      </h2>
+      <p class="text-sm text-slate-300 leading-relaxed mb-5">
+        Riportate la Sala Macchine dell'ascensore dallo <strong class="text-red-400">0% al 100% di potenza</strong> in <strong class="text-amber-300">60 minuti</strong>.
+        Nessuna domanda a risposta multipla: dovrete leggere i morsetti, configurare contatti <strong class="text-cyan-300">NA/NC su guida DIN</strong>, cablare ponticelli, usare la <strong class="text-amber-300">Sonda Tester direttamente sullo schema CAD</strong> e manovrare i quadri reali!
+      </p>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-6 text-xs">
+        <div class="bg-slate-900/90 border border-slate-700 rounded-lg p-2.5">
+          <div class="text-amber-400 font-bold">🔢 CODICI</div>
+          <div class="text-slate-400 mt-0.5">Tastierino morsetti da schema</div>
+        </div>
+        <div class="bg-slate-900/90 border border-slate-700 rounded-lg p-2.5">
+          <div class="text-cyan-400 font-bold">🔧 GUIDA DIN</div>
+          <div class="text-slate-400 mt-0.5">Contatti NA/NC e ponticelli</div>
+        </div>
+        <div class="bg-slate-900/90 border border-slate-700 rounded-lg p-2.5">
+          <div class="text-rose-400 font-bold">🎯 SONDA CAD</div>
+          <div class="text-slate-400 mt-0.5">Clicca il guasto sullo schema</div>
+        </div>
+        <div class="bg-slate-900/90 border border-slate-700 rounded-lg p-2.5">
+          <div class="text-emerald-400 font-bold">⚡ MANOVRA</div>
+          <div class="text-slate-400 mt-0.5">Sequenze fisiche e timer T1</div>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
+        <div class="flex-1">
+          <label for="inputTeam" class="block text-xs text-slate-400 uppercase mb-1">Nome Squadra Tecnica</label>
+          <input id="inputTeam" type="text" maxlength="28" placeholder="Es. Squadra 4A - Automazione"
+            class="w-full px-3.5 py-3 rounded-lg bg-black/75 border border-slate-600 focus:border-cyan-400 focus:outline-none text-cyan-300 font-bold" />
+        </div>
+        <button id="btnStart" type="button"
+          class="px-6 py-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold uppercase tracking-wider shadow-[0_0_20px_rgba(0,230,118,0.35)] transition">
+          AVVIA MISSIONE (60:00) ▶
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. ACTIVE WORKSPACE (LEFT 54% CAD / RIGHT 46% SYNOPTIC + CONSOLE) -->
+    <section id="screenGame" class="hidden w-full grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+
+      <!-- LEFT COLUMN (7/12 ~ 58% on lg, ~54% feel): CAD SCHEMATIC -->
+      <div id="cadPanelContainer" class="lg:col-span-7 hmi-panel rounded-xl p-3 flex flex-col">
+        <!-- CAD Header & Zoom -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-800">
+          <div class="min-w-0">
+            <div id="cadTitle" class="font-tech text-xs sm:text-sm text-cyan-400 truncate">TAVOLA 1 — MARCIA-ARRESTO DI UN MAT</div>
+            <div id="probeBanner" class="hidden text-[11px] font-bold text-amber-300 animate-pulse mt-0.5">
+              🎯 MODALITÀ SONDA TESTER ATTIVA — CLICCA IL COMPONENTE GUASTO SULLO SCHEMA!
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button id="btnZoomOut" type="button" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold">-</button>
+            <span id="zoomBadge" class="text-[11px] font-tech text-amber-300 w-10 text-center">100%</span>
+            <button id="btnZoomIn" type="button" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold">+</button>
+            <button id="btnZoomReset" type="button" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold">100%</button>
+            <button id="btnFsOpen" type="button" class="px-2.5 py-1 rounded bg-cyan-950 hover:bg-cyan-900 border border-cyan-500/70 text-[11px] font-bold text-cyan-300">⛶</button>
+          </div>
+        </div>
+
+        <!-- Hover Tag Readout in Probe Mode -->
+        <div id="probeReadoutBar" class="hidden mb-2 px-3 py-1 rounded bg-black/75 border border-cyan-500/50 flex items-center justify-between text-xs">
+          <span class="text-slate-400">SONDA SU COMPONENTE:</span>
+          <span id="probeHoverTag" class="font-tech text-cyan-300 font-bold">[ NESSUNO ]</span>
+        </div>
+
+        <!-- CAD Viewport -->
+        <div class="cad-viewport rounded-lg border-2 border-slate-700 flex-1 min-h-[360px] lg:min-h-[600px] max-h-[78vh] relative">
+          <div id="cadWrapperMain" class="cad-svg-wrapper p-2"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN (5/12): TOP = SINOTTICO VIVO, BOTTOM = CONSOLE OPERATIVA -->
+      <div class="lg:col-span-5 flex flex-col gap-3">
+
+        <!-- TOP RIGHT: ALWAYS-VISIBLE SINOTTICO VIVO -->
+        <div class="hmi-panel rounded-xl p-2.5 relative overflow-hidden">
+          <div class="flex items-center justify-between mb-1.5 px-1">
+            <span class="font-tech text-xs text-emerald-400 tracking-wider">🏭 SINOTTICO VIVO — SALA MACCHINE</span>
+            <span id="synRpmBadge" class="font-tech text-[11px] px-2 py-0.5 rounded bg-black/70 border border-slate-700 text-amber-300">0 RPM • 0%</span>
+          </div>
+
+          <!-- Upgrade Toast Banner (Flashes on every single solved challenge) -->
+          <div id="upgradeBanner" class="hidden absolute top-9 left-3 right-3 z-20 px-3 py-1.5 rounded-lg bg-emerald-500/95 text-slate-950 font-extrabold text-xs text-center shadow-[0_0_20px_rgba(0,230,118,0.7)]"></div>
+
+          <!-- Live Animated SVG -->
+          <div id="synopticHost" class="bg-[#070c12] rounded-lg border border-slate-800 p-1 relative"></div>
+        </div>
+
+        <!-- BOTTOM RIGHT: CONSOLE OPERATIVA INTERATTIVA -->
+        <div class="hmi-panel rounded-xl p-3.5 flex-1 flex flex-col justify-between">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
+              <span id="chBadge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/60 text-cyan-300">SFIDA 1/16</span>
+              <span id="chTypeBadge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/60 text-amber-300">🔢 CODICE MORSETTI</span>
+            </div>
+
+            <p id="chPrompt" class="text-xs sm:text-[13px] text-slate-100 leading-relaxed bg-black/50 border border-slate-800 rounded-lg p-2.5 mb-2.5"></p>
+
+            <!-- Hint Box -->
+            <div id="hintBox" class="hidden mb-2.5 bg-sky-950/70 border border-sky-400/60 rounded-lg p-2 text-xs text-sky-200">
+              <strong class="text-sky-400 text-[10px] block">📡 INDIZIO CAPO OFFICINA:</strong>
+              <span id="hintText"></span>
+            </div>
+
+            <!-- Active Hands-on Tool Container -->
+            <div id="toolArea" class="mb-2"></div>
+
+            <!-- Feedback -->
+            <div id="feedbackMsg" class="min-h-[18px] text-center text-xs font-bold tracking-wide mb-1.5"></div>
+          </div>
+
+          <!-- Footer Controls -->
+          <div class="pt-2 border-t border-slate-800 flex items-center justify-between gap-2">
+            <button id="btnHint" type="button"
+              class="flex-1 py-1.5 px-2.5 rounded-lg border border-sky-600/70 bg-sky-950/40 hover:bg-sky-900/50 text-sky-300 text-[11px] font-bold uppercase disabled:opacity-40">
+              💡 INDIZIO (-2:00)
+            </button>
+            <div class="px-2.5 py-1.5 rounded-lg bg-black/50 border border-slate-800 text-[11px] text-slate-300">
+              ERR: <strong id="consecErrLbl" class="text-emerald-400">0/3</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. FINAL REPORT -->
+    <section id="screenReport" class="hidden max-w-3xl mx-auto w-full hmi-panel rounded-2xl p-6 sm:p-8 border-t-4 border-t-emerald-400">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4 mb-5">
+        <div>
+          <span class="px-2.5 py-1 rounded bg-emerald-500/20 border border-emerald-400 text-emerald-300 text-xs font-bold tracking-widest">
+            SALA MACCHINE AL 100% — 1450 RPM
+          </span>
+          <h2 class="font-tech text-2xl sm:text-3xl text-emerald-400 mt-2">LIVELLO 1 COMPLETATO!</h2>
+          <p class="text-sm text-slate-300 mt-1">Tutte le 16 manovre pratiche sono state eseguite con successo.</p>
+        </div>
+        <div class="bg-black/80 border-2 border-amber-400 rounded-2xl px-6 py-3 text-center">
+          <div class="text-[10px] text-slate-400">RANGO</div>
+          <div id="repRank" class="font-tech text-5xl text-amber-400 leading-none my-1">S</div>
+          <div id="repRankTitle" class="text-[11px] font-bold text-emerald-300">Ingegnere Capo</div>
+        </div>
+      </div>
+
+      <div class="bg-slate-950/90 border border-slate-700 rounded-xl p-4 mb-5 grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
+        <div><div class="text-[10px] text-slate-500">SQUADRA</div><div id="repTeam" class="font-bold text-amber-300">—</div></div>
+        <div><div class="text-[10px] text-slate-500">TEMPO IMPIEGATO</div><div id="repUsed" class="font-tech text-emerald-400">—</div></div>
+        <div><div class="text-[10px] text-slate-500">TEMPO RESIDUO</div><div id="repRem" class="font-tech text-cyan-300">—</div></div>
+        <div><div class="text-[10px] text-slate-500">ERRORI TOTALI</div><div id="repErr" class="font-tech text-red-400">0</div></div>
+        <div><div class="text-[10px] text-slate-500">INDIZI USATI</div><div id="repHints" class="font-tech text-amber-300">0/4</div></div>
+        <div><div class="text-[10px] text-slate-500">STATO IMPIANTO</div><div class="font-bold text-emerald-400">100% ONLINE ✔</div></div>
+      </div>
+
+      <div id="copyMsg" class="min-h-[20px] text-xs font-bold text-emerald-400 mb-3"></div>
+      <div class="flex flex-wrap gap-3">
+        <button id="btnCopy" type="button" class="px-5 py-3 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs uppercase">📋 COPIA REPORT</button>
+        <button id="btnRestart" type="button" class="px-5 py-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs uppercase">NUOVA MISSIONE ↻</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- FULLSCREEN MODAL -->
+  <div id="modalFs" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex flex-col p-3 sm:p-5">
+    <div class="flex items-center justify-between gap-2 mb-2 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2">
+      <div id="fsTitle" class="font-tech text-sm sm:text-base text-cyan-400">SCHEMA CAD — SCHERMO INTERO</div>
+      <div class="flex items-center gap-1.5">
+        <button id="btnFsOut" type="button" class="px-2.5 py-1 rounded bg-slate-800 border border-slate-600 text-xs font-bold">-</button>
+        <span id="fsZoomLbl" class="text-xs font-tech text-amber-300 w-11 text-center">115%</span>
+        <button id="btnFsIn" type="button" class="px-2.5 py-1 rounded bg-slate-800 border border-slate-600 text-xs font-bold">+</button>
+        <button id="btnFsClose" type="button" class="px-3 py-1 rounded bg-red-600 hover:bg-red-500 text-xs font-extrabold text-white">✕ CHIUDI</button>
+      </div>
+    </div>
+    <div class="cad-viewport flex-1 rounded-xl border-2 border-slate-600">
+      <div id="cadWrapperFs" class="cad-svg-wrapper p-3"></div>
+    </div>
+  </div>
+
+  <!-- 45s SECURITY LOCKOUT OVERLAY -->
+  <div id="overlayLockout" class="hidden fixed inset-0 z-50 lockout-bg backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="max-w-md w-full bg-black/90 border-2 border-red-500 rounded-2xl p-6 text-center shadow-[0_0_45px_rgba(255,61,87,0.7)]">
+      <div class="text-4xl mb-2">⚡</div>
+      <h2 class="font-tech text-2xl text-red-400 mb-1">BLOCCO DI SICUREZZA</h2>
+      <p class="text-xs font-bold text-white uppercase mb-4">CORTOCIRCUITO — 3 ERRORI CONSECUTIVI</p>
+      <div class="inline-block bg-red-950/80 border border-red-500 px-6 py-3 rounded-xl">
+        <div class="text-[10px] text-red-300">SBLOCCO TRA</div>
+        <div id="lockoutTimer" class="font-tech text-5xl text-white">45s</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TIMEOUT MODAL -->
+  <div id="modalTimeout" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
+    <div class="max-w-md w-full hmi-panel rounded-2xl p-6 border-2 border-red-500 text-center">
+      <h3 class="font-tech text-2xl text-red-400 mb-2">TEMPO SCADUTO (00:00)</h3>
+      <p class="text-xs text-slate-300 mb-4">Puoi continuare in modalità <strong>Recupero Emergenza</strong> (Rango max C) oppure ricominciare.</p>
+      <div class="flex justify-center gap-2">
+        <button id="btnEmerg" type="button" class="px-4 py-2 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-xs">RECUPERO EMERGENZA ▶</button>
+        <button id="btnTimeoutReset" type="button" class="px-4 py-2 rounded-lg bg-slate-800 border border-slate-600 text-xs font-bold">RICOMINCIA</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESET CONFIRM MODAL -->
+  <div id="modalReset" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+    <div class="max-w-sm w-full hmi-panel rounded-xl p-5 border border-red-500/60">
+      <h3 class="font-tech text-lg text-amber-400 mb-2">CONFERMA RESET</h3>
+      <p class="text-xs text-slate-300 mb-4">Vuoi interrompere la missione e tornare all'inizio?</p>
+      <div class="flex justify-end gap-2">
+        <button id="btnResetNo" type="button" class="px-3.5 py-2 rounded bg-slate-800 text-xs font-bold">ANNULLA</button>
+        <button id="btnResetYes" type="button" class="px-3.5 py-2 rounded bg-red-600 text-xs font-bold text-white">CONFERMA</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================
+         1. CAD SVG SCHEMATICS (WITH INTERACTIVE PROBE HITBOXES)
+         ========================================================= */
+      const SCHEMATICS = {
+        1: `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 540" class="w-full h-auto block select-none" style="font-family:'JetBrains Mono',monospace;">
+          <rect x="6" y="6" width="988" height="528" fill="#fff" stroke="#1e293b" stroke-width="2"/>
+          <rect x="6" y="498" width="988" height="36" fill="#f1f5f9" stroke="#1e293b" stroke-width="1.5"/>
+          <text x="500" y="521" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">TAVOLA 1 — MARCIA-ARRESTO DI UN MAT</text>
+          <text x="180" y="36" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">CIRCUITO DI POTENZA</text>
+          <text x="670" y="36" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">CIRCUITO DI COMANDO (24V)</text>
+
+          <!-- Power -->
+          <text x="55" y="94" font-size="12" font-weight="700" fill="#78350f">L1</text><line x1="80" y1="90" x2="270" y2="90" stroke="#92400e" stroke-width="3"/>
+          <text x="55" y="116" font-size="12" font-weight="700" fill="#0f172a">L2</text><line x1="80" y1="112" x2="270" y2="112" stroke="#0f172a" stroke-width="3"/>
+          <text x="55" y="138" font-size="12" font-weight="700" fill="#475569">L3</text><line x1="80" y1="134" x2="270" y2="134" stroke="#64748b" stroke-width="3"/>
+
+          <line x1="135" y1="90" x2="135" y2="185" stroke="#92400e" stroke-width="2.5"/>
+          <line x1="185" y1="112" x2="185" y2="185" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="235" y1="134" x2="235" y2="185" stroke="#64748b" stroke-width="2.5"/>
+
+          <text x="88" y="212" font-size="13" font-weight="800">Q1</text>
+          <text x="122" y="182" font-size="10" font-weight="700">1</text><text x="172" y="182" font-size="10" font-weight="700">3</text><text x="222" y="182" font-size="10" font-weight="700">5</text>
+          <line x1="135" y1="225" x2="123" y2="188" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="185" y1="225" x2="173" y2="188" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="235" y1="225" x2="223" y2="188" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="115" y1="206" x2="228" y2="206" stroke="#0f172a" stroke-width="1.5" stroke-dasharray="5,4"/>
+          <text x="122" y="240" font-size="10" font-weight="700">2</text><text x="172" y="240" font-size="10" font-weight="700">4</text><text x="222" y="240" font-size="10" font-weight="700">6</text>
+
+          <line x1="135" y1="225" x2="135" y2="295" stroke="#92400e" stroke-width="2.5"/>
+          <line x1="185" y1="225" x2="185" y2="295" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="235" y1="225" x2="235" y2="295" stroke="#64748b" stroke-width="2.5"/>
+
+          <text x="82" y="322" font-size="13" font-weight="800">KM1</text>
+          <text x="122" y="292" font-size="10" font-weight="700">1</text><text x="172" y="292" font-size="10" font-weight="700">3</text><text x="222" y="292" font-size="10" font-weight="700">5</text>
+          <line x1="135" y1="335" x2="123" y2="298" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="185" y1="335" x2="173" y2="298" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="235" y1="335" x2="223" y2="298" stroke="#0f172a" stroke-width="2.5"/>
+          <text x="122" y="350" font-size="10" font-weight="700">2</text><text x="172" y="350" font-size="10" font-weight="700">4</text><text x="222" y="350" font-size="10" font-weight="700">6</text>
+
+          <line x1="135" y1="335" x2="135" y2="395" stroke="#0f172a" stroke-width="2.2"/>
+          <line x1="185" y1="335" x2="185" y2="395" stroke="#0f172a" stroke-width="2.2"/>
+          <line x1="235" y1="335" x2="235" y2="395" stroke="#0f172a" stroke-width="2.2"/>
+          <text x="140" y="384" font-size="10" font-weight="700">U</text><text x="190" y="384" font-size="10" font-weight="700">V</text><text x="240" y="384" font-size="10" font-weight="700">W</text>
+          <circle cx="185" cy="432" r="30" fill="#f8fafc" stroke="#0f172a" stroke-width="2.5"/>
+          <text x="185" y="429" text-anchor="middle" font-size="17" font-weight="800">M</text>
+          <text x="185" y="447" text-anchor="middle" font-size="12" font-weight="700">3~</text>
+          <text x="126" y="438" font-size="13" font-weight="800">M1</text>
+          <polyline points="215,432 258,432 258,462" fill="none" stroke="#16a34a" stroke-width="3"/>
+          <polyline points="215,432 258,432 258,462" fill="none" stroke="#eab308" stroke-width="3" stroke-dasharray="5,5"/>
+          <text x="224" y="426" font-size="10" font-weight="800" fill="#15803d">PE</text>
+          <line x1="246" y1="462" x2="270" y2="462" stroke="#15803d" stroke-width="2.5"/>
+
+          <!-- Control 24V -->
+          <text x="355" y="95" font-size="13" font-weight="800" fill="#dc2626">24V</text>
+          <line x1="395" y1="90" x2="940" y2="90" stroke="#dc2626" stroke-width="3.5"/>
+          <text x="362" y="445" font-size="13" font-weight="800" fill="#2563eb">0V</text>
+          <line x1="395" y1="440" x2="940" y2="440" stroke="#2563eb" stroke-width="3.5"/>
+
+          <text x="480" y="74" text-anchor="middle" font-size="13" font-weight="800">1</text>
+          <text x="640" y="74" text-anchor="middle" font-size="13" font-weight="800">2</text>
+          <text x="820" y="74" text-anchor="middle" font-size="13" font-weight="800">3 (MARCIA)</text>
+
+          <!-- Ramo 1: S1 -> S2 -> KM1 -->
+          <circle cx="480" cy="90" r="4" fill="#dc2626"/><line x1="480" y1="90" x2="480" y2="132" stroke="#dc2626" stroke-width="2.5"/>
+          <text x="415" y="152" font-size="13" font-weight="800">S1</text><text x="464" y="130" font-size="12" font-weight="800">1</text><text x="464" y="182" font-size="12" font-weight="800">2</text>
+          <line x1="480" y1="132" x2="490" y2="132" stroke="#dc2626" stroke-width="2.5"/><line x1="480" y1="172" x2="489" y2="130" stroke="#dc2626" stroke-width="2.5"/>
+          <line x1="480" y1="172" x2="480" y2="238" stroke="#dc2626" stroke-width="2.5"/>
+          <circle cx="480" cy="204" r="4" fill="#dc2626"/><line x1="480" y1="204" x2="640" y2="204" stroke="#dc2626" stroke-width="2.5"/>
+
+          <text x="415" y="258" font-size="13" font-weight="800">S2</text><text x="464" y="236" font-size="12" font-weight="800">3</text><text x="464" y="288" font-size="12" font-weight="800">4</text>
+          <line x1="480" y1="278" x2="468" y2="240" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="480" y1="278" x2="480" y2="360" stroke="#0f172a" stroke-width="2.2"/>
+          <circle cx="480" cy="316" r="3.5" fill="#0f172a"/><line x1="480" y1="316" x2="640" y2="316" stroke="#0f172a" stroke-width="2.2"/>
+
+          <rect x="456" y="360" width="48" height="28" fill="#fff" stroke="#0f172a" stroke-width="2.2"/>
+          <text x="418" y="379" font-size="13" font-weight="800">KM1</text><text x="486" y="355" font-size="10" font-weight="700">A1</text><text x="486" y="402" font-size="10" font-weight="700">A2</text>
+          <line x1="480" y1="388" x2="480" y2="440" stroke="#2563eb" stroke-width="2.5"/>
+
+          <!-- Ramo 2: KM1 13-14 -->
+          <line x1="640" y1="204" x2="640" y2="238" stroke="#dc2626" stroke-width="2.5"/>
+          <text x="588" y="262" font-size="13" font-weight="800">KM1</text><text x="648" y="236" font-size="12" font-weight="800">13</text><text x="648" y="288" font-size="12" font-weight="800">14</text>
+          <line x1="640" y1="278" x2="628" y2="240" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="640" y1="278" x2="640" y2="316" stroke="#0f172a" stroke-width="2.2"/>
+
+          <!-- Ramo 3: KM1 23-24 -> H1 -->
+          <circle cx="820" cy="90" r="4" fill="#dc2626"/><line x1="820" y1="90" x2="820" y2="238" stroke="#dc2626" stroke-width="2.5"/>
+          <text x="768" y="262" font-size="13" font-weight="800">KM1</text><text x="828" y="236" font-size="12" font-weight="800">23</text><text x="828" y="288" font-size="12" font-weight="800">24</text>
+          <line x1="820" y1="278" x2="808" y2="240" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="820" y1="278" x2="820" y2="360" stroke="#0f172a" stroke-width="2.2"/>
+          <circle cx="820" cy="374" r="14" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+          <line x1="810" y1="364" x2="830" y2="384" stroke="#0f172a" stroke-width="1.8"/><line x1="830" y1="364" x2="810" y2="384" stroke="#0f172a" stroke-width="1.8"/>
+          <text x="780" y="379" font-size="13" font-weight="800">H1</text>
+          <line x1="820" y1="388" x2="820" y2="440" stroke="#2563eb" stroke-width="2.5"/>
+
+          <!-- CLICKABLE PROBE HITBOXES -->
+          <rect class="cad-hitbox" data-comp="Q1" data-label="Interruttore Q1" x="85" y="172" width="168" height="72" rx="6"/>
+          <rect class="cad-hitbox" data-comp="S1" data-label="Pulsante Arresto S1 (1-2)" x="410" y="120" width="95" height="68" rx="6"/>
+          <rect class="cad-hitbox" data-comp="S2" data-label="Pulsante Marcia S2 (3-4)" x="410" y="226" width="95" height="68" rx="6"/>
+          <rect class="cad-hitbox" data-comp="KM1_coil" data-label="Bobina KM1 (A1-A2)" x="415" y="346" width="98" height="58" rx="6"/>
+          <rect class="cad-hitbox" data-comp="KM1_13_14" data-label="Contatto Autoritenuta KM1 (13-14)" x="585" y="224" width="95" height="70" rx="6"/>
+          <rect class="cad-hitbox" data-comp="H1" data-label="Lampada Marcia H1" x="772" y="352" width="76" height="48" rx="6"/>
+        </svg>`,
+
+        2: `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 560" class="w-full h-auto block select-none" style="font-family:'JetBrains Mono',monospace;">
+          <rect x="6" y="6" width="1048" height="548" fill="#fff" stroke="#1e293b" stroke-width="2"/>
+          <rect x="6" y="518" width="1048" height="36" fill="#f1f5f9" stroke="#1e293b" stroke-width="1.5"/>
+          <text x="530" y="541" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">TAVOLA 2 — TELEINVERSIONE DI MARCIA DI UN MAT</text>
+          <text x="215" y="36" text-anchor="middle" font-size="13" font-weight="800">POTENZA (INVERSIONE L1 ↔ L3)</text>
+          <text x="760" y="36" text-anchor="middle" font-size="13" font-weight="800">COMANDO CON INTERBLOCCO (24V)</text>
+
+          <!-- Power -->
+          <text x="35" y="88" font-size="11" font-weight="700" fill="#78350f">L1</text><line x1="58" y1="84" x2="395" y2="84" stroke="#92400e" stroke-width="3"/>
+          <text x="35" y="108" font-size="11" font-weight="700">L2</text><line x1="58" y1="104" x2="395" y2="104" stroke="#0f172a" stroke-width="3"/>
+          <text x="35" y="128" font-size="11" font-weight="700" fill="#475569">L3</text><line x1="58" y1="124" x2="395" y2="124" stroke="#64748b" stroke-width="3"/>
+
+          <line x1="115" y1="84" x2="115" y2="170" stroke="#92400e" stroke-width="2.5"/>
+          <line x1="155" y1="104" x2="155" y2="170" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="195" y1="124" x2="195" y2="170" stroke="#64748b" stroke-width="2.5"/>
+          <text x="72" y="195" font-size="12" font-weight="800">Q1</text>
+          <line x1="115" y1="205" x2="105" y2="172" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="155" y1="205" x2="145" y2="172" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="195" y1="205" x2="185" y2="172" stroke="#0f172a" stroke-width="2.5"/>
+
+          <line x1="115" y1="205" x2="115" y2="285" stroke="#92400e" stroke-width="2.2"/>
+          <line x1="155" y1="205" x2="155" y2="285" stroke="#0f172a" stroke-width="2.2"/>
+          <line x1="195" y1="205" x2="195" y2="285" stroke="#64748b" stroke-width="2.2"/>
+
+          <polyline points="115,228 270,228 270,285" fill="none" stroke="#92400e" stroke-width="2"/>
+          <polyline points="155,242 310,242 310,285" fill="none" stroke="#0f172a" stroke-width="2"/>
+          <polyline points="195,256 350,256 350,285" fill="none" stroke="#64748b" stroke-width="2"/>
+
+          <text x="60" y="310" font-size="12" font-weight="800">KM1</text>
+          <line x1="115" y1="322" x2="105" y2="288" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="155" y1="322" x2="145" y2="288" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="195" y1="322" x2="185" y2="288" stroke="#0f172a" stroke-width="2.5"/>
+
+          <text x="366" y="310" font-size="12" font-weight="800">KM2</text>
+          <line x1="270" y1="322" x2="260" y2="288" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="310" y1="322" x2="300" y2="288" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="350" y1="322" x2="340" y2="288" stroke="#0f172a" stroke-width="2.5"/>
+
+          <line x1="115" y1="322" x2="115" y2="425" stroke="#92400e" stroke-width="2"/>
+          <line x1="155" y1="322" x2="155" y2="422" stroke="#0f172a" stroke-width="2"/>
+          <line x1="195" y1="322" x2="195" y2="425" stroke="#64748b" stroke-width="2"/>
+          <polyline points="270,322 270,392 195,392" fill="none" stroke="#92400e" stroke-width="1.8"/>
+          <polyline points="310,322 310,378 155,378" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+          <polyline points="350,322 350,364 115,364" fill="none" stroke="#64748b" stroke-width="1.8"/>
+
+          <circle cx="155" cy="452" r="28" fill="#f8fafc" stroke="#0f172a" stroke-width="2.5"/>
+          <text x="155" y="450" text-anchor="middle" font-size="16" font-weight="800">M</text>
+          <text x="155" y="466" text-anchor="middle" font-size="11" font-weight="700">3~</text>
+
+          <!-- Control -->
+          <text x="455" y="88" font-size="13" font-weight="800" fill="#dc2626">24V</text>
+          <line x1="495" y1="84" x2="1010" y2="84" stroke="#dc2626" stroke-width="3.5"/>
+          <text x="462" y="485" font-size="13" font-weight="800" fill="#2563eb">0V</text>
+          <line x1="495" y1="480" x2="1010" y2="480" stroke="#2563eb" stroke-width="3.5"/>
+
+          <text x="630" y="68" text-anchor="middle" font-size="12" font-weight="800" fill="#15803d">RAMO 1 (SALITA)</text>
+          <text x="880" y="68" text-anchor="middle" font-size="12" font-weight="800" fill="#b45309">RAMO 2 (DISCESA)</text>
+
+          <!-- S1 Stop -->
+          <circle cx="570" cy="84" r="4" fill="#dc2626"/><line x1="570" y1="84" x2="570" y2="118" stroke="#dc2626" stroke-width="2.5"/>
+          <text x="515" y="138" font-size="12" font-weight="800">S1</text><text x="556" y="116" font-size="11" font-weight="800">1</text><text x="556" y="164" font-size="11" font-weight="800">2</text>
+          <line x1="570" y1="118" x2="580" y2="118" stroke="#dc2626" stroke-width="2.5"/><line x1="570" y1="154" x2="579" y2="116" stroke="#dc2626" stroke-width="2.5"/>
+          <line x1="570" y1="154" x2="570" y2="215" stroke="#dc2626" stroke-width="2.5"/>
+          <circle cx="570" cy="182" r="4" fill="#dc2626"/><line x1="570" y1="182" x2="940" y2="182" stroke="#dc2626" stroke-width="2.5"/>
+
+          <!-- Ramo 1 -->
+          <text x="515" y="238" font-size="12" font-weight="800">S2</text><text x="556" y="214" font-size="11" font-weight="800">3</text><text x="556" y="262" font-size="11" font-weight="800">4</text>
+          <line x1="570" y1="252" x2="558" y2="216" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="690" y1="182" x2="690" y2="215" stroke="#dc2626" stroke-width="2.5"/>
+          <text x="646" y="238" font-size="12" font-weight="800">KM1</text><text x="696" y="214" font-size="11" font-weight="800">13</text><text x="696" y="262" font-size="11" font-weight="800">14</text>
+          <line x1="690" y1="252" x2="678" y2="216" stroke="#0f172a" stroke-width="2.5"/>
+          <polyline points="690,252 690,285 570,285" fill="none" stroke="#0f172a" stroke-width="2.2"/>
+
+          <line x1="570" y1="252" x2="570" y2="318" stroke="#0f172a" stroke-width="2.2"/>
+          <text x="512" y="344" font-size="12" font-weight="800" fill="#dc2626">KM2</text><text x="578" y="316" font-size="12" font-weight="800">21</text><text x="578" y="366" font-size="12" font-weight="800">22</text>
+          <line x1="570" y1="318" x2="580" y2="318" stroke="#dc2626" stroke-width="2.5"/><line x1="570" y1="358" x2="579" y2="316" stroke="#dc2626" stroke-width="2.5"/>
+          <line x1="570" y1="358" x2="570" y2="405" stroke="#0f172a" stroke-width="2.2"/>
+          <rect x="546" y="405" width="48" height="28" fill="#fff" stroke="#0f172a" stroke-width="2.2"/>
+          <text x="508" y="424" font-size="12" font-weight="800">KM1</text><text x="576" y="400" font-size="10" font-weight="700">A1</text>
+          <line x1="570" y1="433" x2="570" y2="480" stroke="#2563eb" stroke-width="2.5"/>
+
+          <!-- Ramo 2 -->
+          <line x1="820" y1="182" x2="820" y2="215" stroke="#dc2626" stroke-width="2.5"/>
+          <text x="765" y="238" font-size="12" font-weight="800">S3</text><text x="806" y="214" font-size="11" font-weight="800">3</text><text x="806" y="262" font-size="11" font-weight="800">4</text>
+          <line x1="820" y1="252" x2="808" y2="216" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="940" y1="182" x2="940" y2="215" stroke="#dc2626" stroke-width="2.5"/>
+          <text x="896" y="238" font-size="12" font-weight="800">KM2</text><text x="946" y="214" font-size="11" font-weight="800">13</text><text x="946" y="262" font-size="11" font-weight="800">14</text>
+          <line x1="940" y1="252" x2="928" y2="216" stroke="#0f172a" stroke-width="2.5"/>
+          <polyline points="940,252 940,285 820,285" fill="none" stroke="#0f172a" stroke-width="2.2"/>
+
+          <line x1="820" y1="252" x2="820" y2="318" stroke="#0f172a" stroke-width="2.2"/>
+          <text x="762" y="344" font-size="12" font-weight="800" fill="#dc2626">KM1</text><text x="828" y="316" font-size="12" font-weight="800">21</text><text x="828" y="366" font-size="12" font-weight="800">22</text>
+          <line x1="820" y1="318" x2="830" y2="318" stroke="#dc2626" stroke-width="2.5"/><line x1="820" y1="358" x2="829" y2="316" stroke="#dc2626" stroke-width="2.5"/>
+          <line x1="820" y1="358" x2="820" y2="405" stroke="#0f172a" stroke-width="2.2"/>
+          <rect x="796" y="405" width="48" height="28" fill="#fff" stroke="#0f172a" stroke-width="2.2"/>
+          <text x="758" y="424" font-size="12" font-weight="800">KM2</text><text x="826" y="400" font-size="10" font-weight="700">A1</text>
+          <line x1="820" y1="433" x2="820" y2="480" stroke="#2563eb" stroke-width="2.5"/>
+
+          <!-- HITBOXES -->
+          <rect class="cad-hitbox" data-comp="S1" data-label="Pulsante Stop S1 (1-2)" x="510" y="106" width="88" height="62" rx="6"/>
+          <rect class="cad-hitbox" data-comp="S2" data-label="Pulsante Salita S2 (3-4)" x="510" y="206" width="88" height="62" rx="6"/>
+          <rect class="cad-hitbox" data-comp="S3" data-label="Pulsante Discesa S3 (3-4)" x="760" y="206" width="88" height="62" rx="6"/>
+          <rect class="cad-hitbox" data-comp="KM2_21_22" data-label="Interblocco NC KM2 (21-22)" x="508" y="304" width="96" height="68" rx="6"/>
+          <rect class="cad-hitbox" data-comp="KM1_21_22" data-label="Interblocco NC KM1 (21-22)" x="758" y="304" width="96" height="68" rx="6"/>
+          <rect class="cad-hitbox" data-comp="KM1_coil" data-label="Bobina KM1 (Salita)" x="505" y="395" width="95" height="48" rx="6"/>
+          <rect class="cad-hitbox" data-comp="KM2_coil" data-label="Bobina KM2 (Discesa)" x="755" y="395" width="95" height="48" rx="6"/>
+        </svg>`,
+
+        3: `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 600" class="w-full h-auto block select-none" style="font-family:'JetBrains Mono',monospace;">
+          <rect x="6" y="6" width="1108" height="588" fill="#fff" stroke="#1e293b" stroke-width="2"/>
+          <rect x="6" y="558" width="1108" height="36" fill="#f1f5f9" stroke="#1e293b" stroke-width="1.5"/>
+          <text x="560" y="581" text-anchor="middle" font-size="14" font-weight="800">TAVOLA 3 — AVVIAMENTO RITARDATO DI UN MAT</text>
+          <text x="170" y="36" text-anchor="middle" font-size="13" font-weight="800">POTENZA</text>
+          <text x="530" y="36" text-anchor="middle" font-size="13" font-weight="800">COMANDO</text>
+          <text x="895" y="36" text-anchor="middle" font-size="13" font-weight="800">SEGNALAZIONE</text>
+
+          <!-- Power -->
+          <text x="55" y="96" font-size="12" font-weight="700" fill="#78350f">L1</text><line x1="80" y1="92" x2="265" y2="92" stroke="#92400e" stroke-width="3"/>
+          <text x="55" y="118" font-size="12" font-weight="700">L2</text><line x1="80" y1="114" x2="265" y2="114" stroke="#0f172a" stroke-width="3"/>
+          <text x="55" y="140" font-size="12" font-weight="700" fill="#475569">L3</text><line x1="80" y1="136" x2="265" y2="136" stroke="#64748b" stroke-width="3"/>
+          <line x1="140" y1="92" x2="140" y2="205" stroke="#92400e" stroke-width="2.5"/>
+          <line x1="185" y1="114" x2="185" y2="205" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="230" y1="136" x2="230" y2="205" stroke="#64748b" stroke-width="2.5"/>
+          <text x="98" y="232" font-size="13" font-weight="800">Q1</text>
+          <line x1="140" y1="245" x2="128" y2="208" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="185" y1="245" x2="173" y2="208" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="230" y1="245" x2="218" y2="208" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="140" y1="245" x2="140" y2="325" stroke="#92400e" stroke-width="2.5"/>
+          <line x1="185" y1="245" x2="185" y2="325" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="230" y1="245" x2="230" y2="325" stroke="#64748b" stroke-width="2.5"/>
+          <text x="82" y="352" font-size="13" font-weight="800">K2M</text>
+          <line x1="140" y1="365" x2="128" y2="328" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="185" y1="365" x2="173" y2="328" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="230" y1="365" x2="218" y2="328" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="140" y1="365" x2="140" y2="435" stroke="#0f172a" stroke-width="2.2"/>
+          <line x1="185" y1="365" x2="185" y2="430" stroke="#0f172a" stroke-width="2.2"/>
+          <line x1="230" y1="365" x2="230" y2="435" stroke="#0f172a" stroke-width="2.2"/>
+          <circle cx="185" cy="466" r="30" fill="#f8fafc" stroke="#0f172a" stroke-width="2.5"/>
+          <text x="185" y="464" text-anchor="middle" font-size="16" font-weight="800">M</text><text x="185" y="482" text-anchor="middle" font-size="11" font-weight="700">3~</text>
+
+          <!-- Control & Signaling -->
+          <text x="315" y="96" font-size="13" font-weight="800" fill="#dc2626">24V</text>
+          <line x1="355" y1="92" x2="1085" y2="92" stroke="#dc2626" stroke-width="3.5"/>
+          <text x="322" y="455" font-size="13" font-weight="800" fill="#2563eb">0V</text>
+          <line x1="355" y1="450" x2="1085" y2="450" stroke="#2563eb" stroke-width="3.5"/>
+
+          <text x="430" y="76" text-anchor="middle" font-size="13" font-weight="800">1</text>
+          <text x="530" y="76" text-anchor="middle" font-size="13" font-weight="800">2</text>
+          <text x="630" y="76" text-anchor="middle" font-size="13" font-weight="800">3</text>
+          <text x="755" y="60" text-anchor="middle" font-size="10" font-weight="800" fill="#b45309">RETE</text><text x="755" y="76" text-anchor="middle" font-size="13" font-weight="800">4</text>
+          <text x="855" y="60" text-anchor="middle" font-size="10" font-weight="800" fill="#15803d">MARCIA</text><text x="855" y="76" text-anchor="middle" font-size="13" font-weight="800">5</text>
+          <text x="955" y="60" text-anchor="middle" font-size="10" font-weight="800" fill="#dc2626">ARRESTO</text><text x="955" y="76" text-anchor="middle" font-size="13" font-weight="800">6</text>
+          <text x="1050" y="60" text-anchor="middle" font-size="10" font-weight="800" fill="#334155">TIMER</text><text x="1050" y="76" text-anchor="middle" font-size="13" font-weight="800">7</text>
+
+          <!-- Ramo 1 -->
+          <circle cx="430" cy="92" r="4" fill="#dc2626"/><line x1="430" y1="92" x2="430" y2="138" stroke="#dc2626" stroke-width="2.5"/>
+          <text x="366" y="154" font-size="12" font-weight="800">S1 Palt</text><text x="415" y="136" font-size="11" font-weight="800">1</text><text x="415" y="188" font-size="11" font-weight="800">2</text>
+          <line x1="430" y1="138" x2="440" y2="138" stroke="#dc2626" stroke-width="2.5"/><line x1="430" y1="178" x2="439" y2="136" stroke="#dc2626" stroke-width="2.5"/>
+          <line x1="430" y1="178" x2="430" y2="245" stroke="#dc2626" stroke-width="2.5"/>
+          <circle cx="430" cy="208" r="4" fill="#dc2626"/><line x1="430" y1="208" x2="630" y2="208" stroke="#dc2626" stroke-width="2.5"/>
+          <text x="366" y="266" font-size="12" font-weight="800">S2 Pm</text><text x="415" y="244" font-size="11" font-weight="800">3</text><text x="415" y="296" font-size="11" font-weight="800">4</text>
+          <line x1="430" y1="285" x2="418" y2="248" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="430" y1="285" x2="430" y2="370" stroke="#0f172a" stroke-width="2.2"/>
+          <line x1="430" y1="325" x2="530" y2="325" stroke="#0f172a" stroke-width="2.2"/>
+          <rect x="406" y="370" width="48" height="28" fill="#fff" stroke="#0f172a" stroke-width="2.2"/><text x="380" y="389" font-size="12" font-weight="800">K1</text>
+          <line x1="430" y1="398" x2="430" y2="450" stroke="#2563eb" stroke-width="2.5"/>
+
+          <!-- Ramo 2 -->
+          <line x1="530" y1="208" x2="530" y2="245" stroke="#dc2626" stroke-width="2.5"/>
+          <text x="490" y="270" font-size="12" font-weight="800">K1</text><text x="536" y="244" font-size="11" font-weight="800">11</text><text x="536" y="296" font-size="11" font-weight="800">14</text>
+          <line x1="530" y1="285" x2="518" y2="248" stroke="#0f172a" stroke-width="2.5"/><line x1="530" y1="285" x2="530" y2="370" stroke="#0f172a" stroke-width="2.2"/>
+          <rect x="506" y="370" width="48" height="28" fill="#fff" stroke="#0f172a" stroke-width="2.2"/>
+          <rect x="506" y="370" width="14" height="28" fill="#f1f5f9" stroke="#0f172a" stroke-width="1.8"/>
+          <line x1="506" y1="370" x2="520" y2="398" stroke="#0f172a" stroke-width="1.5"/><line x1="520" y1="370" x2="506" y2="398" stroke="#0f172a" stroke-width="1.5"/>
+          <text x="480" y="389" font-size="12" font-weight="800">T1</text>
+          <line x1="530" y1="398" x2="530" y2="450" stroke="#2563eb" stroke-width="2.5"/>
+
+          <!-- Ramo 3 -->
+          <line x1="630" y1="208" x2="630" y2="245" stroke="#dc2626" stroke-width="2.5"/>
+          <text x="580" y="270" font-size="12" font-weight="800">T1</text><text x="636" y="244" font-size="11" font-weight="800">11</text><text x="636" y="296" font-size="11" font-weight="800">14</text>
+          <line x1="630" y1="285" x2="618" y2="248" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="605" y1="266" x2="624" y2="266" stroke="#0f172a" stroke-width="1.8"/><path d="M 607 254 A 11 11 0 0 0 607 278" fill="none" stroke="#0f172a" stroke-width="2"/>
+          <line x1="630" y1="285" x2="630" y2="370" stroke="#0f172a" stroke-width="2.2"/>
+          <rect x="606" y="370" width="48" height="28" fill="#fff" stroke="#0f172a" stroke-width="2.2"/><text x="568" y="389" font-size="12" font-weight="800">K2M</text>
+          <line x1="630" y1="398" x2="630" y2="450" stroke="#2563eb" stroke-width="2.5"/>
+
+          <!-- Cross-Ref Tables -->
+          <g transform="translate(396,466)"><text x="16" y="13" text-anchor="middle" font-size="10" font-weight="800">NA</text><text x="52" y="13" text-anchor="middle" font-size="10" font-weight="800">NC</text><line x1="0" y1="18" x2="68" y2="18" stroke="#0f172a" stroke-width="1.5"/><line x1="34" y1="2" x2="34" y2="62" stroke="#0f172a" stroke-width="1.5"/><text x="16" y="36" text-anchor="middle" font-size="11" font-weight="700">2</text><text x="16" y="52" text-anchor="middle" font-size="11" font-weight="700">7</text></g>
+          <g transform="translate(496,466)"><text x="16" y="13" text-anchor="middle" font-size="10" font-weight="800">NA</text><text x="52" y="13" text-anchor="middle" font-size="10" font-weight="800">NC</text><line x1="0" y1="18" x2="68" y2="18" stroke="#0f172a" stroke-width="1.5"/><line x1="34" y1="2" x2="34" y2="62" stroke="#0f172a" stroke-width="1.5"/><text x="16" y="36" text-anchor="middle" font-size="11" font-weight="700">3</text><text x="52" y="36" text-anchor="middle" font-size="11" font-weight="700">7</text></g>
+          <g transform="translate(596,466)"><text x="16" y="13" text-anchor="middle" font-size="10" font-weight="800">NA</text><text x="52" y="13" text-anchor="middle" font-size="10" font-weight="800">NC</text><line x1="0" y1="18" x2="68" y2="18" stroke="#0f172a" stroke-width="1.5"/><line x1="34" y1="2" x2="34" y2="62" stroke="#0f172a" stroke-width="1.5"/><text x="16" y="36" text-anchor="middle" font-size="11" font-weight="700">5</text><text x="52" y="36" text-anchor="middle" font-size="11" font-weight="700">6</text></g>
+
+          <!-- Ramo 4 H1 -->
+          <circle cx="755" cy="92" r="4" fill="#dc2626"/><line x1="755" y1="92" x2="755" y2="370" stroke="#dc2626" stroke-width="2.5"/>
+          <circle cx="755" cy="384" r="14" fill="#fef08a" stroke="#ca8a04" stroke-width="2"/><line x1="745" y1="374" x2="765" y2="394" stroke="#0f172a" stroke-width="1.6"/><line x1="765" y1="374" x2="745" y2="394" stroke="#0f172a" stroke-width="1.6"/>
+          <text x="716" y="389" font-size="12" font-weight="800">H1</text><line x1="755" y1="398" x2="755" y2="450" stroke="#2563eb" stroke-width="2.5"/>
+
+          <!-- Ramo 5 H2 -->
+          <circle cx="855" cy="92" r="4" fill="#dc2626"/><line x1="855" y1="92" x2="855" y2="245" stroke="#dc2626" stroke-width="2.5"/>
+          <text x="802" y="270" font-size="12" font-weight="800">K2M</text><text x="861" y="244" font-size="11" font-weight="800">53</text><text x="861" y="296" font-size="11" font-weight="800">54</text>
+          <line x1="855" y1="285" x2="843" y2="248" stroke="#0f172a" stroke-width="2.5"/><line x1="855" y1="285" x2="855" y2="370" stroke="#0f172a" stroke-width="2.2"/>
+          <circle cx="855" cy="384" r="14" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/><line x1="845" y1="374" x2="865" y2="394" stroke="#0f172a" stroke-width="1.6"/><line x1="865" y1="374" x2="845" y2="394" stroke="#0f172a" stroke-width="1.6"/>
+          <text x="816" y="389" font-size="12" font-weight="800">H2</text><line x1="855" y1="398" x2="855" y2="450" stroke="#2563eb" stroke-width="2.5"/>
+
+          <!-- Ramo 6 H3 -->
+          <circle cx="955" cy="92" r="4" fill="#dc2626"/><line x1="955" y1="92" x2="955" y2="245" stroke="#dc2626" stroke-width="2.5"/>
+          <text x="902" y="270" font-size="12" font-weight="800">K2M</text><text x="961" y="244" font-size="11" font-weight="800">21</text><text x="961" y="296" font-size="11" font-weight="800">22</text>
+          <line x1="955" y1="245" x2="965" y2="245" stroke="#dc2626" stroke-width="2.5"/><line x1="955" y1="285" x2="964" y2="243" stroke="#dc2626" stroke-width="2.5"/>
+          <line x1="955" y1="285" x2="955" y2="370" stroke="#dc2626" stroke-width="2.5"/>
+          <circle cx="955" cy="384" r="14" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/><line x1="945" y1="374" x2="965" y2="394" stroke="#0f172a" stroke-width="1.6"/><line x1="965" y1="374" x2="945" y2="394" stroke="#0f172a" stroke-width="1.6"/>
+          <text x="916" y="389" font-size="12" font-weight="800">H3</text><line x1="955" y1="398" x2="955" y2="450" stroke="#2563eb" stroke-width="2.5"/>
+
+          <!-- Ramo 7 H4 -->
+          <circle cx="1050" cy="92" r="4" fill="#dc2626"/><line x1="1050" y1="92" x2="1050" y2="138" stroke="#dc2626" stroke-width="2.5"/>
+          <text x="1010" y="162" font-size="12" font-weight="800">K1</text><text x="1056" y="136" font-size="11" font-weight="800">21</text><text x="1056" y="188" font-size="11" font-weight="800">24</text>
+          <line x1="1050" y1="178" x2="1038" y2="140" stroke="#0f172a" stroke-width="2.5"/><line x1="1050" y1="178" x2="1050" y2="245" stroke="#0f172a" stroke-width="2.2"/>
+          <text x="1000" y="270" font-size="12" font-weight="800">T1</text><text x="1056" y="244" font-size="11" font-weight="800">21</text><text x="1056" y="296" font-size="11" font-weight="800">22</text>
+          <line x1="1050" y1="245" x2="1060" y2="245" stroke="#0f172a" stroke-width="2.5"/><line x1="1050" y1="285" x2="1059" y2="243" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="1028" y1="266" x2="1054" y2="266" stroke="#0f172a" stroke-width="1.8"/><path d="M 1030 254 A 11 11 0 0 0 1030 278" fill="none" stroke="#0f172a" stroke-width="2"/>
+          <line x1="1050" y1="285" x2="1050" y2="370" stroke="#0f172a" stroke-width="2.2"/>
+          <circle cx="1050" cy="384" r="14" fill="#fff" stroke="#0f172a" stroke-width="2"/><line x1="1040" y1="374" x2="1060" y2="394" stroke="#0f172a" stroke-width="1.6"/><line x1="1060" y1="374" x2="1040" y2="394" stroke="#0f172a" stroke-width="1.6"/>
+          <text x="1010" y="389" font-size="12" font-weight="800">H4</text><line x1="1050" y1="398" x2="1050" y2="450" stroke="#2563eb" stroke-width="2.5"/>
+
+          <!-- HITBOXES -->
+          <rect class="cad-hitbox" data-comp="S1" data-label="Pulsante Arresto S1 (1-2)" x="364" y="126" width="88" height="62" rx="6"/>
+          <rect class="cad-hitbox" data-comp="K1_11_14" data-label="Autoritenuta K1 (11-14)" x="485" y="232" width="76" height="68" rx="6"/>
+          <rect class="cad-hitbox" data-comp="T1_coil" data-label="Bobina Temporizzatore T1" x="478" y="360" width="84" height="48" rx="6"/>
+          <rect class="cad-hitbox" data-comp="T1_11_14" data-label="Contatto Ritardato T1 (11-14) Ramo 3" x="576" y="232" width="86" height="68" rx="6"/>
+          <rect class="cad-hitbox" data-comp="K2M_coil" data-label="Bobina Contattore K2M" x="566" y="360" width="94" height="48" rx="6"/>
+          <rect class="cad-hitbox" data-comp="T1_21_22" data-label="Contatto NC Ritardato T1 (21-22) Ramo 7" x="996" y="232" width="86" height="68" rx="6"/>
+          <rect class="cad-hitbox" data-comp="H4" data-label="Lampada Timer H4" x="1006" y="364" width="66" height="42" rx="6"/>
+        </svg>`,
+
+        4: `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 560" class="w-full h-auto block select-none" style="font-family:'JetBrains Mono',monospace;">
+          <rect x="6" y="6" width="1088" height="548" fill="#fff" stroke="#1e293b" stroke-width="2"/>
+          <rect x="6" y="518" width="1088" height="36" fill="#f1f5f9" stroke="#1e293b" stroke-width="1.5"/>
+          <text x="550" y="541" text-anchor="middle" font-size="14" font-weight="800">TAVOLA 4 — AVVIAMENTO STELLA-TRIANGOLO (Y - Δ)</text>
+          <text x="245" y="36" text-anchor="middle" font-size="13" font-weight="800">POTENZA (KM1 LINEA / KM2 Y / KM3 Δ)</text>
+          <text x="800" y="36" text-anchor="middle" font-size="13" font-weight="800">COMANDO (24V)</text>
+
+          <!-- Power -->
+          <text x="30" y="88" font-size="11" font-weight="700" fill="#78350f">L1</text><line x1="54" y1="84" x2="440" y2="84" stroke="#92400e" stroke-width="3"/>
+          <text x="30" y="108" font-size="11" font-weight="700">L2</text><line x1="54" y1="104" x2="440" y2="104" stroke="#0f172a" stroke-width="3"/>
+          <text x="30" y="128" font-size="11" font-weight="700" fill="#475569">L3</text><line x1="54" y1="124" x2="440" y2="124" stroke="#64748b" stroke-width="3"/>
+
+          <line x1="95" y1="84" x2="95" y2="270" stroke="#92400e" stroke-width="2.2"/>
+          <line x1="130" y1="104" x2="130" y2="270" stroke="#0f172a" stroke-width="2.2"/>
+          <line x1="165" y1="124" x2="165" y2="270" stroke="#64748b" stroke-width="2.2"/>
+          <text x="44" y="294" font-size="12" font-weight="800">KM1</text>
+          <line x1="95" y1="305" x2="85" y2="272" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="130" y1="305" x2="120" y2="272" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="165" y1="305" x2="155" y2="272" stroke="#0f172a" stroke-width="2.5"/>
+
+          <polyline points="95,210 225,210 225,270" fill="none" stroke="#92400e" stroke-width="2"/>
+          <polyline points="130,225 260,225 260,270" fill="none" stroke="#0f172a" stroke-width="2"/>
+          <polyline points="165,240 295,240 295,270" fill="none" stroke="#64748b" stroke-width="2"/>
+          <text x="235" y="260" font-size="11" font-weight="800" fill="#b45309">KM3 (Δ)</text>
+          <line x1="225" y1="305" x2="215" y2="272" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="260" y1="305" x2="250" y2="272" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="295" y1="305" x2="285" y2="272" stroke="#0f172a" stroke-width="2.5"/>
+
+          <text x="360" y="260" font-size="11" font-weight="800" fill="#0284c7">KM2 (Y)</text>
+          <line x1="348" y1="270" x2="418" y2="270" stroke="#0284c7" stroke-width="3"/>
+          <line x1="348" y1="305" x2="338" y2="272" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="383" y1="305" x2="373" y2="272" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="418" y1="305" x2="408" y2="272" stroke="#0f172a" stroke-width="2.5"/>
+
+          <line x1="95" y1="305" x2="95" y2="415" stroke="#0f172a" stroke-width="2"/>
+          <line x1="130" y1="305" x2="130" y2="415" stroke="#0f172a" stroke-width="2"/>
+          <line x1="165" y1="305" x2="165" y2="415" stroke="#0f172a" stroke-width="2"/>
+          <line x1="225" y1="305" x2="225" y2="415" stroke="#0f172a" stroke-width="2"/>
+          <line x1="260" y1="305" x2="260" y2="415" stroke="#0f172a" stroke-width="2"/>
+          <line x1="295" y1="305" x2="295" y2="415" stroke="#0f172a" stroke-width="2"/>
+          <polyline points="348,305 348,342 225,342" fill="none" stroke="#0284c7" stroke-width="1.8"/>
+          <polyline points="383,305 383,356 260,356" fill="none" stroke="#0284c7" stroke-width="1.8"/>
+          <polyline points="418,305 418,370 295,370" fill="none" stroke="#0284c7" stroke-width="1.8"/>
+
+          <rect x="80" y="415" width="230" height="58" rx="12" fill="#f8fafc" stroke="#0f172a" stroke-width="2.5"/>
+          <text x="195" y="450" text-anchor="middle" font-size="16" font-weight="800">M1 (3~ Y/Δ)</text>
+
+          <!-- Control -->
+          <text x="480" y="88" font-size="13" font-weight="800" fill="#dc2626">24V</text>
+          <line x1="520" y1="84" x2="1055" y2="84" stroke="#dc2626" stroke-width="3.5"/>
+          <text x="486" y="485" font-size="13" font-weight="800" fill="#2563eb">0V</text>
+          <line x1="520" y1="480" x2="1055" y2="480" stroke="#2563eb" stroke-width="3.5"/>
+
+          <text x="615" y="68" text-anchor="middle" font-size="12" font-weight="800">1 (LINEA + T1)</text>
+          <text x="825" y="68" text-anchor="middle" font-size="12" font-weight="800" fill="#0284c7">2 (STELLA Y)</text>
+          <text x="975" y="68" text-anchor="middle" font-size="12" font-weight="800" fill="#b45309">3 (TRIANGOLO Δ)</text>
+
+          <!-- S1 -->
+          <circle cx="575" cy="84" r="4" fill="#dc2626"/><line x1="575" y1="84" x2="575" y2="116" stroke="#dc2626" stroke-width="2.5"/>
+          <text x="530" y="136" font-size="12" font-weight="800">S1</text>
+          <line x1="575" y1="116" x2="585" y2="116" stroke="#dc2626" stroke-width="2.5"/><line x1="575" y1="150" x2="584" y2="114" stroke="#dc2626" stroke-width="2.5"/>
+          <line x1="575" y1="150" x2="575" y2="205" stroke="#dc2626" stroke-width="2.5"/>
+          <circle cx="575" cy="176" r="4" fill="#dc2626"/><line x1="575" y1="176" x2="975" y2="176" stroke="#dc2626" stroke-width="2.5"/>
+
+          <!-- Ramo 1 -->
+          <text x="530" y="232" font-size="12" font-weight="800">S2</text>
+          <line x1="575" y1="242" x2="563" y2="208" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="675" y1="176" x2="675" y2="208" stroke="#dc2626" stroke-width="2.5"/>
+          <text x="630" y="232" font-size="12" font-weight="800">KM1</text>
+          <line x1="675" y1="242" x2="663" y2="208" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="575" y1="242" x2="575" y2="405" stroke="#0f172a" stroke-width="2.2"/>
+          <line x1="675" y1="242" x2="675" y2="405" stroke="#0f172a" stroke-width="2.2"/>
+          <line x1="575" y1="280" x2="675" y2="280" stroke="#0f172a" stroke-width="2.2"/>
+          <rect x="551" y="405" width="48" height="28" fill="#fff" stroke="#0f172a" stroke-width="2.2"/><text x="514" y="424" font-size="12" font-weight="800">KM1</text>
+          <line x1="575" y1="433" x2="575" y2="480" stroke="#2563eb" stroke-width="2.5"/>
+          <rect x="651" y="405" width="48" height="28" fill="#fff" stroke="#0f172a" stroke-width="2.2"/>
+          <rect x="651" y="405" width="14" height="28" fill="#f1f5f9" stroke="#0f172a" stroke-width="1.8"/>
+          <text x="626" y="424" font-size="12" font-weight="800">T1</text>
+          <line x1="675" y1="433" x2="675" y2="480" stroke="#2563eb" stroke-width="2.5"/>
+
+          <!-- Ramo 2 (Stella KM2) -->
+          <line x1="825" y1="176" x2="825" y2="210" stroke="#dc2626" stroke-width="2.5"/>
+          <text x="780" y="236" font-size="12" font-weight="800" fill="#0284c7">T1</text><text x="833" y="208" font-size="12" font-weight="800">15</text><text x="833" y="260" font-size="12" font-weight="800">16</text>
+          <line x1="825" y1="210" x2="835" y2="210" stroke="#0f172a" stroke-width="2.5"/><line x1="825" y1="250" x2="834" y2="208" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="825" y1="250" x2="825" y2="318" stroke="#0f172a" stroke-width="2.2"/>
+          <text x="768" y="344" font-size="12" font-weight="800" fill="#dc2626">KM3</text><text x="833" y="316" font-size="11" font-weight="800">21</text><text x="833" y="366" font-size="11" font-weight="800">22</text>
+          <line x1="825" y1="318" x2="835" y2="318" stroke="#dc2626" stroke-width="2.5"/><line x1="825" y1="358" x2="834" y2="316" stroke="#dc2626" stroke-width="2.5"/>
+          <line x1="825" y1="358" x2="825" y2="405" stroke="#0f172a" stroke-width="2.2"/>
+          <rect x="801" y="405" width="48" height="28" fill="#fff" stroke="#0284c7" stroke-width="2.2"/><text x="762" y="424" font-size="12" font-weight="800" fill="#0284c7">KM2</text>
+          <line x1="825" y1="433" x2="825" y2="480" stroke="#2563eb" stroke-width="2.5"/>
+
+          <!-- Ramo 3 (Triangolo KM3) -->
+          <line x1="975" y1="176" x2="975" y2="210" stroke="#dc2626" stroke-width="2.5"/>
+          <text x="930" y="236" font-size="12" font-weight="800" fill="#b45309">T1</text><text x="983" y="208" font-size="12" font-weight="800">15</text><text x="983" y="260" font-size="12" font-weight="800">18</text>
+          <line x1="975" y1="250" x2="963" y2="212" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="975" y1="250" x2="975" y2="318" stroke="#0f172a" stroke-width="2.2"/>
+          <text x="918" y="344" font-size="12" font-weight="800" fill="#dc2626">KM2</text><text x="983" y="316" font-size="11" font-weight="800">21</text><text x="983" y="366" font-size="11" font-weight="800">22</text>
+          <line x1="975" y1="318" x2="985" y2="318" stroke="#dc2626" stroke-width="2.5"/><line x1="975" y1="358" x2="984" y2="316" stroke="#dc2626" stroke-width="2.5"/>
+          <line x1="975" y1="358" x2="975" y2="405" stroke="#0f172a" stroke-width="2.2"/>
+          <rect x="951" y="405" width="48" height="28" fill="#fff" stroke="#b45309" stroke-width="2.2"/><text x="912" y="424" font-size="12" font-weight="800" fill="#b45309">KM3</text>
+          <line x1="975" y1="433" x2="975" y2="480" stroke="#2563eb" stroke-width="2.5"/>
+
+          <!-- HITBOXES -->
+          <rect class="cad-hitbox" data-comp="KM1_coil" data-label="Bobina Linea KM1" x="510" y="396" width="95" height="46" rx="6"/>
+          <rect class="cad-hitbox" data-comp="T1_coil" data-label="Bobina Timer T1" x="622" y="396" width="84" height="46" rx="6"/>
+          <rect class="cad-hitbox" data-comp="T1_15_16" data-label="Contatto NC T1 (15-16)" x="774" y="198" width="84" height="66" rx="6"/>
+          <rect class="cad-hitbox" data-comp="KM3_21_22" data-label="Interblocco NC KM3 (21-22)" x="764" y="304" width="94" height="66" rx="6"/>
+          <rect class="cad-hitbox" data-comp="KM2_coil" data-label="Bobina Stella KM2 (Y)" x="758" y="396" width="98" height="46" rx="6"/>
+          <rect class="cad-hitbox" data-comp="KM2_21_22" data-label="Interblocco NC KM2 (21-22)" x="914" y="304" width="94" height="66" rx="6"/>
+          <rect class="cad-hitbox" data-comp="KM3_coil" data-label="Bobina Triangolo KM3 (Δ)" x="908" y="396" width="98" height="46" rx="6"/>
+        </svg>`
+      };
+
+      /* =========================================================
+         2. 16-STEP PROGRESSIVE SINOTTICO VIVO SVG
+         ========================================================= */
+      const UPGRADE_LABELS = [
+        '',
+        '+6% POTENZA — BARRE L1-L2-L3 ALIMENTATE!',
+        '+12% POTENZA — Q1 CHIUSO E LUCE SALA ACCESA!',
+        '+19% POTENZA — QUADRO 24V ATTIVO!',
+        '+25% POTENZA — QUADRO GENERALE ONLINE!',
+        '+31% POTENZA — FRENO ARGANO SBLOCCATO!',
+        '+37% POTENZA — INTERBLOCCO SICUREZZA ATTIVO!',
+        '+44% POTENZA — FUNI IN TENSIONE SU/GIÙ!',
+        '+50% POTENZA — TEST ARGANO & CABINA OK!',
+        '+56% POTENZA — SPIE H1/H3 E DISPLAY T1 ON!',
+        '+62% POTENZA — RELÈ K1 & TIMER H4 ATTIVI!',
+        '+69% POTENZA — FARO DI SICUREZZA ACCESO!',
+        '+75% POTENZA — SPIA H2 MARCIA VERDE!',
+        '+81% POTENZA — MOTORE AVVIATO A STELLA (Y)!',
+        '+88% POTENZA — PONTE COMMUTAZIONE Y-Δ ARMATO!',
+        '+94% POTENZA — COMMUTAZIONE TRIANGOLO (Δ) OK!',
+        '100% POTENZA — 1450 RPM! SALA MACCHINE ONLINE!'
+      ];
+
+      function buildSynopticSvg(step, spark) {
+        const pct = Math.min(100, Math.round((step / 16) * 100));
+        const rpm = step >= 16 ? 1450 : step >= 15 ? 1280 : step >= 14 ? 950 : step >= 13 ? 450 : 0;
+        const roomBg = step >= 2 ? '#111e2e' : '#06090e';
+        const lampOn = step >= 2;
+        const busOn = step >= 1;
+        const panel24 = step >= 3;
+        const qgOnline = step >= 4;
+        const brakeOpen = step >= 5;
+        const interlockOk = step >= 6;
+        const cablesReady = step >= 7;
+        const winchMoving = step >= 8;
+        const lampsH1H3 = step >= 9 && step < 12;
+        const h1On = step >= 9;
+        const h4On = step >= 10 && step < 12;
+        const beaconOn = step >= 11;
+        const h2On = step >= 12;
+        const starMode = step >= 13 && step < 15;
+        const deltaMode = step >= 15;
+        const fanCls = step >= 15 ? 'fan-fast' : step >= 14 ? 'fan-med' : step >= 13 ? 'fan-slow' : '';
+
+        return `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 265" class="w-full h-auto block select-none" style="font-family:'JetBrains Mono',monospace;">
+          <!-- Room Shell -->
+          <rect x="4" y="4" width="592" height="257" rx="8" fill="${roomBg}" stroke="#233447" stroke-width="2"/>
+          <!-- Overhead Lamp (Step 2) -->
+          <rect x="230" y="6" width="120" height="8" rx="3" fill="${lampOn ? '#fde047' : '#334155'}"/>
+          <polygon points="240,14 340,14 430,255 150,255" fill="#fef08a" fill-opacity="${lampOn ? '0.09' : '0'}"/>
+
+          <!-- 3-Phase Busbars L1-L2-L3 (Step 1) -->
+          <line x1="16" y1="26" x2="200" y2="26" stroke="${busOn ? '#f59e0b' : '#334155'}" stroke-width="2.5" stroke-dasharray="6 4" class="${busOn ? 'bus-flow' : ''}"/>
+          <line x1="16" y1="34" x2="200" y2="34" stroke="${busOn ? '#00e5ff' : '#334155'}" stroke-width="2.5" stroke-dasharray="6 4" class="${busOn ? 'bus-flow' : ''}"/>
+          <line x1="16" y1="42" x2="200" y2="42" stroke="${busOn ? '#00e676' : '#334155'}" stroke-width="2.5" stroke-dasharray="6 4" class="${busOn ? 'bus-flow' : ''}"/>
+
+          <!-- Left Panel: Q1 + 24V + LEDs H1-H4 (Steps 2,3,4,9,10,12) -->
+          <rect x="16" y="56" width="142" height="188" rx="6" fill="#162231" stroke="${qgOnline ? '#00e676' : '#334155'}" stroke-width="2"/>
+          <text x="87" y="73" text-anchor="middle" font-size="9" font-weight="800" fill="#cbd5e1">QUADRO 24V / Q1</text>
+          <!-- Q1 Switch -->
+          <rect x="28" y="82" width="54" height="24" rx="4" fill="#090e14" stroke="#475569"/>
+          <circle cx="42" cy="94" r="5" fill="${lampOn ? '#00e676' : '#ff3d57'}"/>
+          <text x="64" y="98" text-anchor="middle" font-size="9" font-weight="800" fill="${lampOn ? '#00e676' : '#ff3d57'}">${lampOn ? 'Q1 ON' : 'OFF'}</text>
+          <!-- 24V Voltmeter -->
+          <rect x="90" y="82" width="56" height="24" rx="4" fill="#090e14" stroke="${panel24 ? '#00e5ff' : '#475569'}"/>
+          <text x="118" y="98" text-anchor="middle" font-size="10" font-weight="800" fill="${panel24 ? '#00e5ff' : '#475569'}">${panel24 ? '24.0V' : '0.0V'}</text>
+
+          <!-- 4 Lamps H1, H2, H3, H4 -->
+          <circle cx="38" cy="130" r="6" fill="${h1On ? '#ffb300' : '#1e293b'}" stroke="#475569"/><text x="50" y="133" font-size="8" fill="#cbd5e1">H1 RETE</text>
+          <circle cx="38" cy="152" r="6" fill="${h2On ? '#00e676' : '#1e293b'}" stroke="#475569"/><text x="50" y="155" font-size="8" fill="#cbd5e1">H2 MARCIA</text>
+          <circle cx="38" cy="174" r="6" fill="${lampsH1H3 ? '#ff3d57' : '#1e293b'}" stroke="#475569"/><text x="50" y="177" font-size="8" fill="#cbd5e1">H3 ARRESTO</text>
+          <circle cx="38" cy="196" r="6" fill="${h4On ? '#fde047' : '#1e293b'}" stroke="#475569" class="${h4On ? 'beacon-glow' : ''}"/><text x="50" y="199" font-size="8" fill="#cbd5e1">H4 TIMER</text>
+          <!-- Interlock Shield (Step 6) -->
+          <rect x="28" y="212" width="118" height="22" rx="4" fill="${interlockOk ? '#064e3b' : '#0f172a'}" stroke="${interlockOk ? '#00e676' : '#334155'}"/>
+          <text x="87" y="226" text-anchor="middle" font-size="8" font-weight="800" fill="${interlockOk ? '#00e676' : '#64748b'}">${interlockOk ? '🛡 INTERBLOCCO OK' : 'INTERBLOCCO OFF'}</text>
+
+          <!-- Center: Main Motor M1 + Star/Delta + Cooling Fan (Steps 13..16) -->
+          <rect x="178" y="148" width="134" height="96" rx="10" fill="#182536" stroke="${deltaMode ? '#00e676' : starMode ? '#00e5ff' : '#334155'}" stroke-width="2.5"/>
+          <text x="245" y="140" text-anchor="middle" font-size="10" font-weight="800" fill="${deltaMode ? '#00e676' : starMode ? '#00e5ff' : '#94a3b8'}">
+            MOTORE M1 ${deltaMode ? '[Δ TRIANGOLO]' : starMode ? '[Y STELLA]' : '[FERMO]'}
+          </text>
+          <circle cx="245" cy="195" r="32" fill="#090e14" stroke="${deltaMode ? '#00e676' : starMode ? '#00e5ff' : '#475569'}" stroke-width="2.5"/>
+          <g class="${fanCls}">
+            <line x1="245" y1="168" x2="245" y2="222" stroke="${deltaMode ? '#00e676' : starMode ? '#00e5ff' : '#64748b'}" stroke-width="3.5"/>
+            <line x1="218" y1="195" x2="272" y2="195" stroke="${deltaMode ? '#00e676' : starMode ? '#00e5ff' : '#64748b'}" stroke-width="3.5"/>
+            <circle cx="245" cy="195" r="7" fill="${deltaMode ? '#00e676' : '#475569'}"/>
+          </g>
+
+          <!-- Rotating Safety Beacon (Step 11) -->
+          <rect x="215" y="56" width="60" height="44" rx="6" fill="#0f172a" stroke="${beaconOn ? '#ffb300' : '#334155'}"/>
+          <circle cx="245" cy="74" r="11" fill="${beaconOn ? '#ffb300' : '#334155'}" class="${beaconOn ? 'beacon-glow' : ''}"/>
+          <text x="245" y="95" text-anchor="middle" font-size="7" font-weight="800" fill="${beaconOn ? '#ffb300' : '#64748b'}">FARO SIC.</text>
+
+          <!-- Winch Pulley + Brake Calipers (Steps 5,7,8) -->
+          <line x1="312" y1="195" x2="365" y2="135" stroke="#475569" stroke-width="6"/>
+          <circle cx="410" cy="135" r="36" fill="#0f172a" stroke="${winchMoving ? '#00e5ff' : '#475569'}" stroke-width="3.5"/>
+          <g class="${winchMoving ? 'pulley-spin' : ''}">
+            <line x1="410" y1="104" x2="410" y2="166" stroke="${winchMoving ? '#00e5ff' : '#64748b'}" stroke-width="3"/>
+            <line x1="379" y1="135" x2="441" y2="135" stroke="${winchMoving ? '#00e5ff' : '#64748b'}" stroke-width="3"/>
+            <circle cx="410" cy="135" r="9" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+          </g>
+          <!-- Brake Calipers (Open on Step 5) -->
+          <rect x="${brakeOpen ? 356 : 368}" y="122" width="8" height="26" rx="2" fill="${brakeOpen ? '#00e676' : '#ff3d57'}"/>
+          <rect x="${brakeOpen ? 456 : 444}" y="122" width="8" height="26" rx="2" fill="${brakeOpen ? '#00e676' : '#ff3d57'}"/>
+          <text x="410" y="88" text-anchor="middle" font-size="8" font-weight="800" fill="${brakeOpen ? '#00e676' : '#ff3d57'}">${brakeOpen ? 'FRENO APERTO' : 'FRENO BLOCCATO'}</text>
+
+          <!-- Mini Elevator Shaft & Cabin (Right Side, Steps 7,8,16) -->
+          <rect x="492" y="24" width="88" height="224" rx="6" fill="#090e14" stroke="#334155" stroke-width="2"/>
+          <line x1="536" y1="24" x2="536" y2="248" stroke="${cablesReady ? '#00e5ff' : '#334155'}" stroke-width="2" stroke-dasharray="4 4"/>
+          <g class="${winchMoving ? 'cabin-move' : ''}">
+            <rect x="506" y="176" width="60" height="58" rx="4" fill="#1e293b" stroke="${step >= 16 ? '#00e676' : cablesReady ? '#00e5ff' : '#475569'}" stroke-width="2"/>
+            <rect x="516" y="186" width="18" height="38" fill="${step >= 16 ? '#fef08a' : '#0f172a'}" stroke="#475569"/>
+            <rect x="538" y="186" width="18" height="38" fill="${step >= 16 ? '#fef08a' : '#0f172a'}" stroke="#475569"/>
+          </g>
+          <text x="536" y="18" text-anchor="middle" font-size="8" font-weight="800" fill="#94a3b8">VANO CABINA</text>
+
+          ${spark ? `<circle cx="300" cy="132" r="55" fill="none" stroke="#00e676" stroke-width="4" class="spark-ring"/>` : ''}
+        </svg>`;
+      }
+
+      /* =========================================================
+         3. THE 16 ZERO-MULTIPLE-CHOICE CHALLENGES
+         ========================================================= */
+      const CHALLENGES = [
+        // --- TAVOLA 1 ---
+        {
+          tavola: 1, title: 'TAVOLA 1 — MARCIA-ARRESTO DI UN MAT', type: 'code',
+          prompt: 'Inserisci il codice a 5 cifre composto dal morsetto di USCITA del pulsante di arresto S1 seguito dai due morsetti del contatto di autoritenuta KM1.',
+          answer: '21314',
+          hint: 'Sul ramo 1, il morsetto di uscita di S1 è 2. Sul ramo 2, i morsetti di KM1 sono 13 e 14.'
+        },
+        {
+          tavola: 1, title: 'TAVOLA 1 — MARCIA-ARRESTO DI UN MAT', type: 'din',
+          prompt: 'Configura lo stato a riposo dei 3 moduli su guida DIN prima di dare tensione (clicca per commutare NA / NC), poi premi TESTA CIRCUITO.',
+          modules: [
+            { id: 'S1', label: 'S1 (Stop)', target: 'NC', init: 'NA' },
+            { id: 'S2', label: 'S2 (Start)', target: 'NA', init: 'NC' },
+            { id: 'KM1', label: 'KM1 (13-14)', target: 'NA', init: 'NC' }
+          ],
+          hint: 'S1 (arresto) deve essere NC; S2 (marcia) e l\'autoritenuta KM1 (13-14) devono essere NA.'
+        },
+        {
+          tavola: 1, title: 'TAVOLA 1 — MARCIA-ARRESTO DI UN MAT', type: 'probe',
+          prompt: 'Sintomo: premi S2 e il motore parte, ma appena rilasci S2 il motore si ferma subito. Con la SONDA TESTER attiva, clicca nello schema CAD il componente guasto!',
+          targets: ['KM1_13_14'],
+          hint: 'Se il motore non resta acceso al rilascio di S2, il guasto è sul contatto di autoritenuta KM1 (13-14) sul ramo 2.'
+        },
+        {
+          tavola: 1, title: 'TAVOLA 1 — MARCIA-ARRESTO DI UN MAT', type: 'sequence',
+          prompt: 'Esegui la sequenza fisica di avviamento sicuro cliccando gli organi nell\'ordine cronologico esatto:',
+          steps: ['Chiudi Q1', 'Premi S2 (Marcia)', 'Eccita KM1', 'Avvia M1'],
+          hint: 'Prima si chiude Q1, poi si preme S2, si eccita la bobina KM1 e infine parte M1.'
+        },
+
+        // --- TAVOLA 2 ---
+        {
+          tavola: 2, title: 'TAVOLA 2 — TELEINVERSIONE DI MARCIA', type: 'code',
+          prompt: 'Per armare l\'inversione di marcia, inserisci il codice a 4 cifre formato dai morsetti (ingresso + uscita) dei contatti di interblocco elettrico NC posti a monte di KM1 e KM2.',
+          answer: '2122',
+          hint: 'Guarda i due contatti NC rossi di KM2 e KM1 subito sopra le bobine: i morsetti sono 21 e 22.'
+        },
+        {
+          tavola: 2, title: 'TAVOLA 2 — TELEINVERSIONE DI MARCIA', type: 'jumper',
+          prompt: 'Completa l\'interblocco! Clicca coppie di morsetti per stendere i 2 ponticelli: collega KM2:22 a KM1:A1, e KM1:22 a KM2:A1. Poi premi ALIMENTA.',
+          terminals: ['KM2:22', 'KM1:A1', 'KM1:22', 'KM2:A1', 'S1:2', '0V'],
+          requiredPairs: [['KM2:22', 'KM1:A1'], ['KM1:22', 'KM2:A1']],
+          hint: 'Clicca KM2:22 poi KM1:A1 per il primo cavo; poi clicca KM1:22 e KM2:A1 per il secondo.'
+        },
+        {
+          tavola: 2, title: 'TAVOLA 2 — TELEINVERSIONE DI MARCIA', type: 'probe',
+          prompt: 'Sintomo: premendo Salita (S2) e Discesa (S3) insieme avviene un cortocircuito tra L1 e L3 e salta Q1! Clicca nello schema CAD uno dei due contatti di interblocco (21-22).',
+          targets: ['KM2_21_22', 'KM1_21_22'],
+          hint: 'I contatti di interblocco NC (21-22) sono posti appena sopra le bobine KM1 e KM2.'
+        },
+        {
+          tavola: 2, title: 'TAVOLA 2 — TELEINVERSIONE DI MARCIA', type: 'sequence',
+          prompt: 'L\'argano sta salendo (KM1 attivo). Esegui la manovra corretta per invertire il senso in Discesa:',
+          steps: ['Premi S1 (Arresto)', 'Diseccita KM1', 'Premi S3 (Discesa)', 'Eccita KM2 (Inversione 2 fasi)'],
+          hint: 'Devi prima premere S1 per diseccitare KM1 e richiudere l\'interblocco, poi premere S3.'
+        },
+
+        // --- TAVOLA 3 ---
+        {
+          tavola: 3, title: 'TAVOLA 3 — AVVIAMENTO RITARDATO CON TIMER', type: 'code',
+          prompt: 'Leggi le tabelle NA/NC e i rami: inserisci il codice a 6 cifre formato dal ramo in cui T1 avvia K2M, il ramo in cui T1 spegne H4, e i morsetti del contatto NC di T1 sul ramo 7.',
+          answer: '372122',
+          hint: 'Tabella T1: NA su ramo 3, NC su ramo 7. Sul ramo 7 i morsetti di T1 sono 21 e 22.'
+        },
+        {
+          tavola: 3, title: 'TAVOLA 3 — AVVIAMENTO RITARDATO CON TIMER', type: 'din',
+          prompt: 'Configura i 3 contatti di segnalazione su guida DIN (H2 Marcia, H3 Arresto, H4 Timer) su NA o NC, poi premi TESTA CIRCUITO.',
+          modules: [
+            { id: 'K2M_5', label: 'K2M ramo 5 (H2)', target: 'NA', init: 'NC' },
+            { id: 'K2M_6', label: 'K2M ramo 6 (H3)', target: 'NC', init: 'NA' },
+            { id: 'T1_7', label: 'T1 ramo 7 (H4)', target: 'NC', init: 'NA' }
+          ],
+          hint: 'H2 (Marcia) usa K2M NA; H3 (Arresto) usa K2M NC; H4 (Timer) usa T1 NC.'
+        },
+        {
+          tavola: 3, title: 'TAVOLA 3 — AVVIAMENTO RITARDATO CON TIMER', type: 'probe',
+          prompt: 'Sintomo: premi S2, la spia H4 si accende e poi si spegne a fine conteggio, ma il motore M1 non parte mai! Clicca nello schema il contatto ritardato di T1 sul ramo 3 che comanda K2M.',
+          targets: ['T1_11_14'],
+          hint: 'Guarda il ramo 3: il contatto ritardato T1 (11-14) è subito sopra la bobina K2M.'
+        },
+        {
+          tavola: 3, title: 'TAVOLA 3 — AVVIAMENTO RITARDATO CON TIMER', type: 'sequence',
+          prompt: 'Imposta la manopola del timer T1 esattamente a 5 secondi, poi esegui la sequenza di attivazione ritardata:',
+          dialTarget: 5,
+          steps: ['Premi S2 (Pm)', 'Eccita K1 + T1 (H4 ON)', 'Scade Timer T1', 'Chiude K2M (M1 + H2 ON)'],
+          hint: 'Trascina la manopola T1 su 5s, poi ordina: S2 -> K1+T1 -> Scade T1 -> K2M.'
+        },
+
+        // --- TAVOLA 4 ---
+        {
+          tavola: 4, title: 'TAVOLA 4 — AVVIAMENTO STELLA-TRIANGOLO (Y-Δ)', type: 'code',
+          prompt: 'Nel circuito di comando Stella-Triangolo, inserisci il codice a 4 cifre formato dai morsetti del contatto NC di T1 (ramo 2) che alimenta la bobina Stella KM2.',
+          answer: '1516',
+          hint: 'Guarda il contatto NC di T1 sul ramo 2 (Stella Y): i morsetti sono 15 e 16.'
+        },
+        {
+          tavola: 4, title: 'TAVOLA 4 — AVVIAMENTO STELLA-TRIANGOLO (Y-Δ)', type: 'din',
+          prompt: 'Configura i 3 contatti critici della commutazione Y-Δ su guida DIN per impedire il cortocircuito tra Stella e Triangolo:',
+          modules: [
+            { id: 'T1_Y', label: 'T1 (ramo Y)', target: 'NC', init: 'NA' },
+            { id: 'KM3_Y', label: 'KM3 (su ramo Y)', target: 'NC', init: 'NA' },
+            { id: 'KM2_D', label: 'KM2 (su ramo Δ)', target: 'NC', init: 'NA' }
+          ],
+          hint: 'Tutti e 3 devono essere NC: T1 apre la Stella a fine tempo, KM3 e KM2 si interbloccano a vicenda.'
+        },
+        {
+          tavola: 4, title: 'TAVOLA 4 — AVVIAMENTO STELLA-TRIANGOLO (Y-Δ)', type: 'probe',
+          prompt: 'Sintomo: il motore parte a Stella, ma al cambio a Triangolo avviene un cortocircuito netto! Clicca nello schema la bobina di STELLA (KM2) o il suo interblocco NC sul ramo 3.',
+          targets: ['KM2_coil', 'KM2_21_22'],
+          hint: 'Clicca sulla bobina KM2 (ramo 2) oppure sul contatto NC KM2 (21-22) sul ramo 3.'
+        },
+        {
+          tavola: 4, title: 'TAVOLA 4 — AVVIAMENTO STELLA-TRIANGOLO (Y-Δ)', type: 'sequence',
+          prompt: 'Imposta il tempo di commutazione Y-Δ su T1 a 8 secondi, poi esegui la sequenza finale di avviamento ad alto carico!',
+          dialTarget: 8,
+          steps: ['Premi S2 (Avvio)', 'Chiude KM1 + KM2 (Stella Y)', 'Apre KM2 (Fine Y)', 'Chiude KM3 (Triangolo Δ)'],
+          hint: 'Imposta T1 = 8s, poi: S2 -> KM1+KM2 (Stella) -> Apre KM2 -> Chiude KM3 (Triangolo).'
+        }
+      ];
+
+      /* =========================================================
+         4. STATE & AUDIO
+         ========================================================= */
+      const INITIAL_SEC = 60 * 60;
+      let state = {
+        phase: 'start', team: 'SQUADRA', idx: 0, time: INITIAL_SEC, emerg: false,
+        tokens: 4, hintUsed: false, consecErr: 0, totalErr: 0, locked: false,
+        lockSec: 0, muted: false, zoom: 1.0, fsZoom: 1.15,
+        codeBuf: '', dinState: {}, jumperFirst: null, jumperWires: [],
+        seqShuffled: [], seqPicked: [], dialVal: 1
+      };
+
+      let mainTimer = null, lockTimer = null, alarmTimer = null, audioCtx = null;
+
+      function ensureAudio() {
+        if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      }
+      function tone(f, d, t = 'sine', v = 0.11, del = 0) {
+        if (state.muted) return;
+        try {
+          ensureAudio(); if (!audioCtx) return;
+          const now = audioCtx.currentTime + del;
+          const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = t; o.frequency.setValueAtTime(f, now);
+          g.gain.setValueAtTime(v, now); g.gain.exponentialRampToValueAtTime(0.001, now + d);
+          o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now + d);
+        } catch (e) {}
+      }
+      const sfxClick = () => tone(860, 0.045, 'square', 0.05);
+      const sfxErr = () => { tone(165, 0.18, 'sawtooth', 0.13, 0); tone(125, 0.24, 'sawtooth', 0.13, 0.15); };
+      const sfxStepOk = (stepNum) => {
+        const base = 360 + stepNum * 28;
+        tone(base, 0.1, 'triangle', 0.13, 0);
+        tone(base * 1.25, 0.16, 'triangle', 0.14, 0.09);
+      };
+      const sfxWin = () => {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.28, 'triangle', 0.15, i * 0.11));
+      };
+      const sfxAlarm = () => { tone(640, 0.22, 'sawtooth', 0.1, 0); tone(440, 0.22, 'sawtooth', 0.1, 0.22); };
+
+      /* =========================================================
+         5. DOM & HELPERS
+         ========================================================= */
+      const $ = (id) => document.getElementById(id);
+      const fmt = (s) => `${String(Math.floor(Math.max(0, s) / 60)).padStart(2, '0')}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
+      const shuffle = (a) => { const c = a.slice(); for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; };
+      const clearTimers = () => { clearInterval(mainTimer); clearInterval(lockTimer); clearInterval(alarmTimer); mainTimer = lockTimer = alarmTimer = null; };
+
+      function setFeedback(msg, kind = 'info') {
+        $('feedbackMsg').textContent = msg;
+        $('feedbackMsg').className = 'min-h-[18px] text-center text-xs font-bold tracking-wide mb-1.5 ' +
+          (kind === 'err' ? 'text-red-400' : kind === 'ok' ? 'text-emerald-400' : 'text-amber-300');
+      }
+
+      /* =========================================================
+         6. RENDER HUD, SYNOPTIC & SCHEMATIC
+         ========================================================= */
+      function renderHud() {
+        const pct = Math.min(100, Math.round((state.idx / 16) * 100));
+        $('hudPowerPct').textContent = `${pct}% (${state.idx}/16)`;
+        $('hudTokens').textContent = `${state.tokens}/4`;
+        const curTav = state.idx < 16 ? CHALLENGES[state.idx].tavola : 4;
+        $('hudTavolaBadge').textContent = `TAVOLA ${curTav}/4`;
+
+        let segs = '';
+        for (let i = 0; i < 16; i++) {
+          const on = i < state.idx;
+          segs += `<div class="w-2 sm:w-2.5 h-3 rounded-sm transition-all ${on ? 'bg-emerald-400 shadow-[0_0_6px_#00e676]' : 'bg-slate-800 border border-slate-700'}"></div>`;
+        }
+        $('hudSegments').innerHTML = segs;
+      }
+
+      function renderTimer() {
+        $('hudTimer').textContent = state.emerg ? 'EMERG.' : fmt(state.time);
+        $('hudTimer').className = 'font-tech text-xl sm:text-2xl tracking-widest leading-none ' +
+          (state.emerg || state.time <= 300 ? 'text-red-500 animate-pulse' : state.time <= 900 ? 'text-amber-400' : 'text-emerald-400');
+      }
+
+      function renderSynoptic(withSpark = false) {
+        $('synopticHost').innerHTML = buildSynopticSvg(state.idx, withSpark);
+        const pct = Math.min(100, Math.round((state.idx / 16) * 100));
+        const rpm = state.idx >= 16 ? 1450 : state.idx >= 15 ? 1280 : state.idx >= 14 ? 950 : state.idx >= 13 ? 450 : 0;
+        $('synRpmBadge').textContent = `${rpm} RPM • ${pct}%`;
+      }
+
+      function showUpgradeBanner(stepNum) {
+        const b = $('upgradeBanner');
+        b.textContent = UPGRADE_LABELS[stepNum] || '';
+        b.classList.remove('hidden');
+        setTimeout(() => b.classList.add('hidden'), 2400);
+      }
+
+      function bindProbeEvents(container) {
+        container.querySelectorAll('.cad-hitbox').forEach((hb) => {
+          hb.addEventListener('mouseenter', () => {
+            if (state.phase === 'playing' && CHALLENGES[state.idx].type === 'probe') {
+              $('probeHoverTag').textContent = `[ ${hb.getAttribute('data-label')} ]`;
+            }
+          });
+          hb.addEventListener('mouseleave', () => {
+            $('probeHoverTag').textContent = '[ NESSUNO ]';
+          });
+          hb.addEventListener('click', () => handleProbeClick(hb));
+        });
+      }
+
+      function renderSchematic(tavolaNum) {
+        const ch = CHALLENGES[state.idx];
+        $('cadTitle').textContent = ch.title;
+        $('fsTitle').textContent = `ISPEZIONE CAD — ${ch.title}`;
+        $('cadWrapperMain').innerHTML = SCHEMATICS[tavolaNum];
+        $('cadWrapperFs').innerHTML = SCHEMATICS[tavolaNum];
+        bindProbeEvents($('cadWrapperMain'));
+        bindProbeEvents($('cadWrapperFs'));
+        applyZoom();
+      }
+
+      function applyZoom() {
+        $('cadWrapperMain').style.transform = `scale(${state.zoom})`;
+        $('zoomBadge').textContent = `${Math.round(state.zoom * 100)}%`;
+      }
+      function applyFsZoom() {
+        $('cadWrapperFs').style.transform = `scale(${state.fsZoom})`;
+        $('fsZoomLbl').textContent = `${Math.round(state.fsZoom * 100)}%`;
+      }
+
+      /* =========================================================
+         7. PREPARE & RENDER CURRENT CHALLENGE TOOL
+         ========================================================= */
+      function prepareChallenge() {
+        const ch = CHALLENGES[state.idx];
+        state.codeBuf = '';
+        state.dinState = {};
+        state.jumperFirst = null;
+        state.jumperWires = [];
+        state.seqPicked = [];
+        state.dialVal = 1;
+        state.hintUsed = false;
+        state.consecErr = 0;
+
+        if (ch.type === 'din') {
+          ch.modules.forEach((m) => { state.dinState[m.id] = m.init; });
+        }
+        if (ch.type === 'sequence') {
+          state.seqShuffled = shuffle(ch.steps.map((text, order) => ({ text, order })));
+        }
+      }
+
+      function renderChallenge() {
+        const ch = CHALLENGES[state.idx];
+        const isProbe = ch.type === 'probe';
+
+        $('cadPanelContainer').classList.toggle('probe-active', isProbe);
+        $('modalFs').classList.toggle('probe-active', isProbe);
+        $('probeBanner').classList.toggle('hidden', !isProbe);
+        $('probeReadoutBar').classList.toggle('hidden', !isProbe);
+
+        $('chBadge').textContent = `SFIDA ${state.idx + 1}/16 • TAVOLA ${ch.tavola}`;
+        const meta = {
+          code: { t: '🔢 CODICE MORSETTI', c: 'bg-amber-500/20 border-amber-400/60 text-amber-300' },
+          din: { t: '🔧 BANCO GUIDA DIN', c: 'bg-cyan-500/20 border-cyan-400/60 text-cyan-300' },
+          jumper: { t: '🔌 MORSETTIERA PONTICELLI', c: 'bg-cyan-500/20 border-cyan-400/60 text-cyan-300' },
+          probe: { t: '🎯 SONDA SU SCHEMA CAD', c: 'bg-rose-500/20 border-rose-400/60 text-rose-300' },
+          sequence: { t: '⚡ CONSOLE DI MANOVRA', c: 'bg-emerald-500/20 border-emerald-400/60 text-emerald-300' }
+        }[ch.type];
+        $('chTypeBadge').textContent = meta.t;
+        $('chTypeBadge').className = `text-[11px] font-bold px-2 py-0.5 rounded border ${meta.c}`;
+        $('chPrompt').textContent = ch.prompt;
+
+        if (state.hintUsed) {
+          $('hintBox').classList.remove('hidden');
+          $('hintText').textContent = ch.hint;
+          $('btnHint').disabled = true;
+        } else {
+          $('hintBox').classList.add('hidden');
+          $('btnHint').disabled = state.tokens <= 0;
+        }
+
+        $('consecErrLbl').textContent = `${state.consecErr}/3`;
+        $('consecErrLbl').className = state.consecErr >= 2 ? 'text-red-400' : state.consecErr === 1 ? 'text-amber-300' : 'text-emerald-400';
+
+        renderTool(ch);
+        renderHud();
+      }
+
+      function renderTool(ch) {
+        const host = $('toolArea');
+
+        // 1. NUMERIC KEYPAD
+        if (ch.type === 'code') {
+          let slots = '';
+          for (let i = 0; i < ch.answer.length; i++) {
+            const c = state.codeBuf[i] || '';
+            slots += `<div class="w-9 h-10 rounded border flex items-center justify-center font-tech text-xl ${c ? 'bg-emerald-950/60 border-emerald-400 text-emerald-300' : 'bg-slate-950 border-slate-700 text-slate-600'}">${c || '_'}</div>`;
+          }
+          host.innerHTML = `
+            <div class="flex justify-center gap-1.5 bg-black/80 border border-slate-700 rounded-lg py-2 mb-2.5">${slots}</div>
+            <div class="grid grid-cols-3 gap-1.5">
+              ${['1','2','3','4','5','6','7','8','9'].map(k => `<button type="button" data-k="${k}" class="hmi-key rounded-lg py-2 font-tech text-lg">${k}</button>`).join('')}
+              <button type="button" data-k="CANC" class="hmi-key rounded-lg py-2 text-xs font-bold text-amber-400">CANC</button>
+              <button type="button" data-k="0" class="hmi-key rounded-lg py-2 font-tech text-lg">0</button>
+              <button type="button" data-k="ENTER" class="hmi-key rounded-lg py-2 text-xs font-bold text-emerald-400">INVIA</button>
+            </div>`;
+          host.querySelectorAll('.hmi-key').forEach(b => b.addEventListener('click', () => handleKey(b.getAttribute('data-k'))));
+        }
+
+        // 2A. DIN RAIL CONTACT MODULES (NA / NC)
+        else if (ch.type === 'din') {
+          host.innerHTML = `
+            <div class="bg-[#090f17] border border-slate-700 rounded-lg p-2.5 mb-2.5">
+              <div class="text-[10px] text-slate-400 uppercase mb-2 text-center">GUIDA DIN — CLICCA I MODULI PER COMMUTARE NA ↔ NC</div>
+              <div class="grid grid-cols-3 gap-2">
+                ${ch.modules.map(m => {
+                  const val = state.dinState[m.id];
+                  const isNC = val === 'NC';
+                  return `
+                    <button type="button" data-din="${m.id}" class="din-mod p-2 rounded-lg border-2 text-center transition ${isNC ? 'bg-amber-950/40 border-amber-400 text-amber-300' : 'bg-cyan-950/40 border-cyan-400 text-cyan-300'}">
+                      <div class="text-[10px] font-bold text-slate-200 truncate mb-1">${m.label}</div>
+                      <svg viewBox="0 0 60 36" class="w-14 h-9 mx-auto">
+                        <line x1="6" y1="18" x2="22" y2="18" stroke="currentColor" stroke-width="2.5"/>
+                        <line x1="38" y1="18" x2="54" y2="18" stroke="currentColor" stroke-width="2.5"/>
+                        ${isNC
+                          ? `<line x1="22" y1="18" x2="39" y2="12" stroke="currentColor" stroke-width="2.5"/><line x1="38" y1="10" x2="38" y2="20" stroke="currentColor" stroke-width="2.5"/>`
+                          : `<line x1="22" y1="18" x2="37" y2="6" stroke="currentColor" stroke-width="2.5"/>`}
+                      </svg>
+                      <div class="font-tech text-xs font-extrabold mt-1">${isNC ? 'CHIUSO (NC)' : 'APERTO (NA)'}</div>
+                    </button>`;
+                }).join('')}
+              </div>
+            </div>
+            <button id="btnTestDin" type="button" class="w-full py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs uppercase">⚡ TESTA CIRCUITO</button>`;
+          host.querySelectorAll('.din-mod').forEach(b => b.addEventListener('click', () => {
+            sfxClick();
+            const id = b.getAttribute('data-din');
+            state.dinState[id] = state.dinState[id] === 'NA' ? 'NC' : 'NA';
+            renderTool(ch);
+          }));
+          $('btnTestDin').addEventListener('click', () => {
+            const ok = ch.modules.every(m => state.dinState[m.id] === m.target);
+            if (ok) onSolved(); else onWrong('⚡ CORTOCIRCUITO / LOGICA ERRATA! RICONFIGURA I MODULI NA/NC.');
+          });
+        }
+
+        // 2B. JUMPER TERMINAL STRIP (MORSETTIERA)
+        else if (ch.type === 'jumper') {
+          const wiresList = state.jumperWires.length
+            ? state.jumperWires.map((w, i) => `<span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400 text-amber-300 text-[11px] font-bold">Cavo ${i+1}: ${w[0]} ⇄ ${w[1]}</span>`).join(' ')
+            : '<span class="text-[11px] text-slate-500">Nessun ponticello collegato</span>';
+
+          host.innerHTML = `
+            <div class="bg-[#090f17] border border-slate-700 rounded-lg p-2.5 mb-2">
+              <div class="grid grid-cols-3 gap-2 mb-2.5">
+                ${ch.terminals.map(t => {
+                  const sel = state.jumperFirst === t;
+                  const wired = state.jumperWires.some(w => w.includes(t));
+                  return `<button type="button" data-term="${t}" class="term-btn py-2 px-1.5 rounded-lg border-2 font-tech text-xs font-bold transition
+                    ${sel ? 'bg-amber-500 text-slate-950 border-white scale-105' : wired ? 'bg-emerald-950/60 border-emerald-400 text-emerald-300' : 'bg-slate-900 border-slate-600 text-slate-200 hover:border-cyan-400'}">
+                    🔩 ${t}
+                  </button>`;
+                }).join('')}
+              </div>
+              <div class="flex flex-wrap gap-1.5 justify-center min-h-[24px]">${wiresList}</div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btnClearWires" type="button" class="py-2 rounded-lg bg-slate-800 border border-slate-600 text-xs font-bold text-amber-300">↻ SCOLLEGA CAVI</button>
+              <button id="btnTestWires" type="button" class="py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs">⚡ ALIMENTA</button>
+            </div>`;
+          host.querySelectorAll('.term-btn').forEach(b => b.addEventListener('click', () => {
+            sfxClick();
+            const t = b.getAttribute('data-term');
+            if (!state.jumperFirst) { state.jumperFirst = t; }
+            else if (state.jumperFirst === t) { state.jumperFirst = null; }
+            else {
+              if (state.jumperWires.length < 2) state.jumperWires.push([state.jumperFirst, t]);
+              state.jumperFirst = null;
+            }
+            renderTool(ch);
+          }));
+          $('btnClearWires').addEventListener('click', () => { sfxClick(); state.jumperFirst = null; state.jumperWires = []; renderTool(ch); });
+          $('btnTestWires').addEventListener('click', () => {
+            const matchPair = (req) => state.jumperWires.some(w => (w[0]===req[0] && w[1]===req[1]) || (w[0]===req[1] && w[1]===req[0]));
+            if (state.jumperWires.length === ch.requiredPairs.length && ch.requiredPairs.every(matchPair)) onSolved();
+            else { state.jumperWires = []; state.jumperFirst = null; onWrong('⚡ PONTICELLI ERRATI! CONTROLLA I MORSETTI DELL\'INTERBLOCCO.'); }
+          });
+        }
+
+        // 3. PROBE MODE (CLICK DIRECTLY ON CAD SVG)
+        else if (ch.type === 'probe') {
+          host.innerHTML = `
+            <div class="bg-rose-950/30 border-2 border-dashed border-cyan-400/70 rounded-xl p-4 text-center">
+              <div class="text-2xl mb-1">🎯</div>
+              <div class="font-tech text-sm text-cyan-300 font-bold">MODALITÀ SONDA TESTER ATTIVA</div>
+              <p class="text-xs text-slate-300 mt-1">
+                Sposta il puntatore sullo <strong>Schema Elettrico CAD a sinistra</strong> (o aprilo a schermo intero) e clicca direttamente sul componente guasto per ripararlo!
+              </p>
+            </div>`;
+        }
+
+        // 4. MANEUVER CONSOLE (+ OPTIONAL TIMER DIAL)
+        else if (ch.type === 'sequence') {
+          const dialHtml = ch.dialTarget ? `
+            <div class="bg-black/60 border border-amber-500/50 rounded-lg p-2.5 mb-2.5">
+              <div class="flex items-center justify-between text-xs font-bold mb-1">
+                <span class="text-amber-300">⏱️ MANOPOLA TIMER T1</span>
+                <span id="dialValLbl" class="font-tech text-base text-cyan-300">${state.dialVal} s</span>
+              </div>
+              <input id="dialInput" type="range" min="1" max="10" value="${state.dialVal}" class="timer-dial w-full"/>
+              <div class="flex justify-between text-[9px] text-slate-500 mt-0.5"><span>1s</span><span>5s</span><span>10s</span></div>
+            </div>` : '';
+
+          host.innerHTML = `
+            ${dialHtml}
+            <div class="flex flex-col gap-1.5 mb-2.5">
+              ${state.seqShuffled.map((st, i) => {
+                const pos = state.seqPicked.indexOf(i);
+                const picked = pos !== -1;
+                return `<button type="button" data-sq="${i}" class="sq-btn text-left px-3 py-2 rounded-lg border text-xs font-semibold flex items-center gap-2 transition
+                  ${picked ? 'bg-emerald-950/60 border-emerald-400 text-emerald-200' : 'bg-slate-900 border-slate-700 hover:border-cyan-400 text-slate-200'}">
+                  <span class="w-5 h-5 rounded-full flex items-center justify-center font-tech text-xs shrink-0 ${picked ? 'bg-emerald-400 text-slate-950 font-extrabold' : 'bg-slate-800 text-slate-400'}">${picked ? pos + 1 : '•'}</span>
+                  <span>${st.text}</span>
+                </button>`;
+              }).join('')}
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btnSqReset" type="button" class="py-2 rounded-lg bg-slate-800 border border-slate-600 text-xs font-bold text-amber-300">↻ RESET</button>
+              <button id="btnSqGo" type="button" class="py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs disabled:opacity-40" ${state.seqPicked.length < 4 ? 'disabled' : ''}>▶ AVVIA SEQUENZA</button>
+            </div>`;
+
+          if (ch.dialTarget) {
+            $('dialInput').addEventListener('input', (e) => {
+              state.dialVal = Number(e.target.value);
+              $('dialValLbl').textContent = `${state.dialVal} s`;
+            });
+          }
+          host.querySelectorAll('.sq-btn').forEach(b => b.addEventListener('click', () => {
+            sfxClick();
+            const i = Number(b.getAttribute('data-sq'));
+            const p = state.seqPicked.indexOf(i);
+            if (p !== -1) state.seqPicked.splice(p, 1);
+            else if (state.seqPicked.length < 4) state.seqPicked.push(i);
+            renderTool(ch);
+          }));
+          $('btnSqReset').addEventListener('click', () => { sfxClick(); state.seqPicked = []; renderTool(ch); });
+          $('btnSqGo').addEventListener('click', () => {
+            if (ch.dialTarget && state.dialVal !== ch.dialTarget) {
+              onWrong(`⏱️ TIMER T1 ERRATO (${state.dialVal}s)! IMPOSTA ESATTAMENTE ${ch.dialTarget} SECONDI.`);
+              return;
+            }
+            const ok = state.seqPicked.every((pickedIdx, pos) => state.seqShuffled[pickedIdx].order === pos);
+            if (ok) onSolved();
+            else { state.seqPicked = []; onWrong('✖ SEQUENZA DI MANOVRA ERRATA! RIPROVA L\'ORDINE.'); }
+          });
+        }
+      }
+
+      /* =========================================================
+         8. HANDLERS: KEYPAD, PROBE, SOLVED, WRONG, LOCKOUT
+         ========================================================= */
+      function handleKey(k) {
+        if (state.phase !== 'playing' || state.locked) return;
+        const ch = CHALLENGES[state.idx];
+        if (ch.type !== 'code') return;
+        if (k === 'CANC') { sfxClick(); state.codeBuf = state.codeBuf.slice(0, -1); renderTool(ch); }
+        else if (k === 'ENTER') {
+          if (state.codeBuf === ch.answer) onSolved();
+          else { state.codeBuf = ''; onWrong('✖ CODICE ERRATO! VERIFICA I MORSETTI SULLO SCHEMA.'); }
+        } else if (/^[0-9]$/.test(k) && state.codeBuf.length < ch.answer.length) {
+          sfxClick(); state.codeBuf += k; renderTool(ch);
+        }
+      }
+
+      function handleProbeClick(hb) {
+        if (state.phase !== 'playing' || state.locked) return;
+        const ch = CHALLENGES[state.idx];
+        if (ch.type !== 'probe') return;
+        const comp = hb.getAttribute('data-comp');
+        if (ch.targets.includes(comp)) {
+          hb.classList.add('flash-right');
+          $('modalFs').classList.add('hidden');
+          setTimeout(() => onSolved(), 280);
+        } else {
+          hb.classList.add('flash-wrong');
+          setTimeout(() => hb.classList.remove('flash-wrong'), 500);
+          onWrong(`✖ [${hb.getAttribute('data-label')}] È SANO! CERCA IL VERO GUASTO.`);
+        }
+      }
+
+      function onSolved() {
+        const prevTav = CHALLENGES[state.idx].tavola;
+        state.idx++;
+        sfxStepOk(state.idx);
+        renderSynoptic(true);
+        renderHud();
+        showUpgradeBanner(state.idx);
+        setFeedback('✔ INTERVENTO RIUSCITO!', 'ok');
+
+        if (state.idx >= CHALLENGES.length) {
+          setTimeout(finishMission, 900);
+        } else {
+          const nextTav = CHALLENGES[state.idx].tavola;
+          setTimeout(() => {
+            if (state.phase !== 'playing') return;
+            if (nextTav !== prevTav) renderSchematic(nextTav);
+            prepareChallenge();
+            setFeedback('');
+            renderChallenge();
+          }, 650);
+        }
+      }
+
+      function onWrong(msg) {
+        sfxErr();
+        state.totalErr++;
+        state.consecErr++;
+        $('toolArea').classList.remove('animate-shake');
+        void $('toolArea').offsetWidth;
+        $('toolArea').classList.add('animate-shake');
+        if (state.consecErr >= 3) triggerLockout();
+        else { setFeedback(`${msg} (${state.consecErr}/3)`, 'err'); renderChallenge(); }
+      }
+
+      function triggerLockout() {
+        state.locked = true; state.lockSec = 45;
+        $('lockoutTimer').textContent = '45s';
+        $('overlayLockout').classList.remove('hidden');
+        sfxAlarm(); alarmTimer = setInterval(sfxAlarm, 1800);
+        lockTimer = setInterval(() => {
+          state.lockSec--;
+          $('lockoutTimer').textContent = `${state.lockSec}s`;
+          if (state.lockSec <= 0) {
+            clearInterval(lockTimer); clearInterval(alarmTimer);
+            state.locked = false; state.consecErr = 0;
+            $('overlayLockout').classList.add('hidden');
+            setFeedback('TERMINALE RIPRISTINATO.', 'info');
+            renderChallenge();
+          }
+        }, 1000);
+      }
+
+      /* =========================================================
+         9. MISSION LIFECYCLE
+         ========================================================= */
+      function startMission() {
+        ensureAudio(); sfxWin();
+        state = {
+          ...state, phase: 'playing', team: $('inputTeam').value.trim() || 'SQUADRA TECNICA',
+          idx: 0, time: INITIAL_SEC, emerg: false, tokens: 4, totalErr: 0, locked: false, zoom: 1.0
+        };
+        $('hudTeamBadge').textContent = state.team.toUpperCase();
+        $('screenStart').classList.add('hidden');
+        $('screenReport').classList.add('hidden');
+        $('screenGame').classList.remove('hidden');
+        $('hudActiveBar').classList.remove('hidden'); $('hudActiveBar').classList.add('flex');
+        $('btnReset').classList.remove('hidden');
+        $('sysDot').className = 'w-3 h-3 rounded-full bg-amber-400 animate-pulse shadow-[0_0_10px_#ffb300]';
+
+        renderSchematic(1);
+        prepareChallenge();
+        renderSynoptic(false);
+        renderTimer();
+        renderChallenge();
+
+        clearTimers();
+        mainTimer = setInterval(() => {
+          if (state.phase !== 'playing' || state.emerg) return;
+          state.time--;
+          renderTimer();
+          if (state.time <= 0) { clearTimers(); sfxErr(); $('modalTimeout').classList.remove('hidden'); }
+        }, 1000);
+      }
+
+      function getRank() {
+        if (state.emerg) return { l: 'C', t: 'Apprendista Elettricista' };
+        if (state.totalErr <= 2 && state.time > 900) return { l: 'S', t: 'Ingegnere Capo Automazione' };
+        if (state.totalErr <= 6 && state.time > 300) return { l: 'A', t: 'Tecnico Specializzato' };
+        if (state.totalErr <= 12) return { l: 'B', t: 'Manutentore di Linea' };
+        return { l: 'C', t: 'Apprendista Elettricista' };
+      }
+
+      function finishMission() {
+        state.phase = 'done'; clearTimers(); sfxWin();
+        $('sysDot').className = 'w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_12px_#00e676]';
+        const r = getRank();
+        $('repRank').textContent = r.l; $('repRankTitle').textContent = r.t;
+        $('repTeam').textContent = state.team.toUpperCase();
+        $('repUsed').textContent = state.emerg ? '> 60:00 (Emerg.)' : fmt(INITIAL_SEC - state.time);
+        $('repRem').textContent = state.emerg ? '00:00' : fmt(state.time);
+        $('repErr').textContent = String(state.totalErr);
+        $('repHints').textContent = `${4 - state.tokens}/4`;
+        $('screenGame').classList.add('hidden');
+        $('screenReport').classList.remove('hidden');
+      }
+
+      function resetAll() {
+        clearTimers(); state.phase = 'start'; state.locked = false;
+        ['overlayLockout','modalTimeout','modalReset','modalFs','screenGame','screenReport'].forEach(id => $(id).classList.add('hidden'));
+        $('hudActiveBar').classList.add('hidden'); $('btnReset').classList.add('hidden');
+        $('screenStart').classList.remove('hidden');
+        $('sysDot').className = 'w-3 h-3 rounded-full bg-red-500 animate-pulse shadow-[0_0_10px_#ff3d57]';
+      }
+
+      /* =========================================================
+         10. EVENT LISTENERS
+         ========================================================= */
+      $('btnStart').addEventListener('click', startMission);
+      $('btnRestart').addEventListener('click', resetAll);
+      $('btnReset').addEventListener('click', () => $('modalReset').classList.remove('hidden'));
+      $('btnResetNo').addEventListener('click', () => $('modalReset').classList.add('hidden'));
+      $('btnResetYes').addEventListener('click', resetAll);
+      $('btnEmerg').addEventListener('click', () => { state.emerg = true; $('modalTimeout').classList.add('hidden'); renderTimer(); });
+      $('btnTimeoutReset').addEventListener('click', resetAll);
+
+      $('btnMute').addEventListener('click', () => { state.muted = !state.muted; $('muteIcon').textContent = state.muted ? '🔇' : '🔊'; });
+      $('btnHint').addEventListener('click', () => {
+        if (state.tokens <= 0 || state.hintUsed || state.locked) return;
+        sfxClick(); state.tokens--; state.hintUsed = true;
+        if (!state.emerg) { state.time = Math.max(0, state.time - 120); renderTimer(); }
+        renderChallenge();
+      });
+
+      $('btnZoomIn').addEventListener('click', () => { state.zoom = Math.min(2.4, +(state.zoom + 0.2).toFixed(2)); applyZoom(); });
+      $('btnZoomOut').addEventListener('click', () => { state.zoom = Math.max(0.6, +(state.zoom - 0.2).toFixed(2)); applyZoom(); });
+      $('btnZoomReset').addEventListener('click', () => { state.zoom = 1.0; applyZoom(); });
+      $('btnFsOpen').addEventListener('click', () => { $('modalFs').classList.remove('hidden'); applyFsZoom(); });
+      $('btnFsClose').addEventListener('click', () => $('modalFs').classList.add('hidden'));
+      $('btnFsIn').addEventListener('click', () => { state.fsZoom = Math.min(2.6, +(state.fsZoom + 0.2).toFixed(2)); applyFsZoom(); });
+      $('btnFsOut').addEventListener('click', () => { state.fsZoom = Math.max(0.7, +(state.fsZoom - 0.2).toFixed(2)); applyFsZoom(); });
+
+      $('btnCopy').addEventListener('click', () => {
+        const r = getRank();
+        const txt = `PROGETTO TORRE — LIV. 1: CUORE MOTORE\nSquadra: ${state.team.toUpperCase()}\nRango: ${r.l} (${r.t})\nTempo: ${state.emerg ? '>60:00' : fmt(INITIAL_SEC - state.time)} | Errori: ${state.totalErr} | Indizi: ${4 - state.tokens}/4`;
+        const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); $('copyMsg').textContent = '✔ Report copiato negli appunti!'; } catch (e) {}
+        document.body.removeChild(ta);
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !$('modalFs').classList.contains('hidden')) { $('modalFs').classList.add('hidden'); return; }
+        if (state.phase === 'start' && e.key === 'Enter' && document.activeElement === $('inputTeam')) { startMission(); return; }
+        if (state.phase !== 'playing' || state.locked) return;
+        if (CHALLENGES[state.idx].type !== 'code') return;
+        if (/^[0-9]$/.test(e.key)) { e.preventDefault(); handleKey(e.key); }
+        else if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); handleKey('CANC'); }
+        else if (e.key === 'Enter') { e.preventDefault(); handleKey('ENTER'); }
+      });
+    })();
+  </script>
+</body>
+</html>

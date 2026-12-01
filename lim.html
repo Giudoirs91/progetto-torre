@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <title>PROGETTO TORRE — Classifica Live LIM</title>
+  <style>
+    body { background: #0a0f14; color: #e2e8f0; font-family: 'Segoe UI', monospace; margin: 0; padding: 30px; }
+    h1 { color: #38bdf8; text-align: center; letter-spacing: 3px; margin-bottom: 5px; }
+    .sub { text-align: center; color: #94a3b8; margin-bottom: 30px; font-size: 14px; }
+    table { width: 100%; max-width: 1000px; margin: 0 auto; border-collapse: collapse; background: #111827; border: 1px solid #1e293b; }
+    th, td { padding: 16px; text-align: center; border-bottom: 1px solid #1e293b; font-size: 18px; }
+    th { background: #1e293b; color: #38bdf8; text-transform: uppercase; font-size: 14px; letter-spacing: 1px; }
+    tr:nth-child(1) td { color: #fbbf24; font-weight: bold; }
+    .rango { display: inline-block; padding: 4px 12px; border-radius: 4px; font-weight: bold; }
+    .rango-S { background: #fbbf24; color: #000; }
+    .rango-A { background: #22c55e; color: #000; }
+    .rango-B { background: #38bdf8; color: #000; }
+    .rango-C { background: #94a3b8; color: #000; }
+    .footer { text-align: center; margin-top: 30px; }
+    button { background: #7f1d1d; color: #fca5a5; border: 1px solid #ef4444; padding: 8px 16px; cursor: pointer; font-family: inherit; }
+  </style>
+</head>
+<body>
+  <h1>⚡ PROGETTO TORRE — CLASSIFICA LIVE</h1>
+  <div class="sub">Livello 1: Cuore Motore • Aggiornamento automatico ogni 5 secondi</div>
+
+  <table>
+    <thead>
+      <tr><th>#</th><th>Squadra</th><th>Rango</th><th>Tempo</th><th>Errori</th><th>Indizi</th><th>Ora</th></tr>
+    </thead>
+    <tbody id="tbody"><tr><td colspan="7">In attesa della prima squadra...</td></tr></tbody>
+  </table>
+
+  <div class="footer">
+    <button onclick="resetClassifica()">🗑 Reset Classifica (Cambio Classe)</button>
+  </div>
+
+  <script>
+    async function carica() {
+      const res = await fetch('/api/classifica');
+      const dati = await res.json();
+      const tbody = document.getElementById('tbody');
+      if (!dati.length) {
+        tbody.innerHTML = '<tr><td colspan="7">Nessuna squadra ha ancora completato il Livello 1...</td></tr>';
+        return;
+      }
+      tbody.innerHTML = dati.map((d, i) => `
+        <tr>
+          <td>${i + 1}°</td>
+          <td>${d.squadra}</td>
+          <td><span class="rango rango-${d.rango}">${d.rango}</span></td>
+          <td>${d.tempoTesto}</td>
+          <td>${d.errori}</td>
+          <td>${d.indizi}</td>
+          <td>${d.timestamp}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function resetClassifica() {
+      const pin = prompt('Inserisci PIN docente per azzerare la classifica:');
+      if (!pin) return;
+      const res = await fetch('/api/classifica?pin=' + encodeURIComponent(pin), { method: 'DELETE' });
+      if (res.ok) carica(); else alert('PIN errato!');
+    }
+
+    carica();
+    setInterval(carica, 5000);
+  </script>
+</body>
+</html>
