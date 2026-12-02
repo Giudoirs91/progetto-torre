@@ -462,6 +462,24 @@
     </div>
   </div>
 
+  <!-- GLOSSARY DIDATTICO MODAL -->
+  <div id="modalGlossary" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="max-w-lg w-full hmi-panel rounded-2xl p-5 border-2 border-amber-400/70 shadow-[0_0_30px_rgba(251,191,36,0.2)]">
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div>
+          <div class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">💡 SCHEDA DIDATTICA ELETTROTECNICA</div>
+          <h3 id="glossaryTitle" class="font-tech text-lg text-cyan-300 mt-0.5"></h3>
+        </div>
+        <button id="btnGlossaryClose" type="button" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200">✕</button>
+      </div>
+      <div id="glossaryBody" class="text-xs sm:text-[13px] text-slate-200 leading-relaxed space-y-2"></div>
+      <div id="glossarySymbol" class="mt-3 p-2.5 rounded-lg bg-slate-950/90 border border-slate-700 text-[11px] text-amber-200 font-mono"></div>
+      <div class="mt-4 flex justify-end">
+        <button id="btnGlossaryOk" type="button" class="px-4 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs uppercase">HO CAPITO ✔</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     (function () {
       'use strict';
@@ -1048,7 +1066,7 @@
           tavola: 1, title: 'TAVOLA 1 — MARCIA-ARRESTO DI UN MAT', type: 'code',
           prompt: 'Inserisci il codice a 5 cifre composto dal morsetto di USCITA del pulsante di arresto S1 seguito dai due morsetti del contatto di autoritenuta KM1.',
           answer: '21314',
-          hint: 'Sul ramo 1, il morsetto di uscita di S1 è 2. Sul ramo 2, i morsetti di KM1 sono 13 e 14.'
+          hint: 'Norma IEC: un pulsante NC usa i morsetti 1-2 (1 ingresso, 2 uscita), mentre un contatto ausiliario NA di un contattore usa la prima coppia 13-14. Verifica sullo schema!'
         },
         {
           tavola: 1, title: 'TAVOLA 1 — MARCIA-ARRESTO DI UN MAT', type: 'din',
@@ -1058,19 +1076,19 @@
             { id: 'S2', label: 'S2 (Start)', target: 'NA', init: 'NC' },
             { id: 'KM1', label: 'KM1 (13-14)', target: 'NA', init: 'NC' }
           ],
-          hint: 'S1 (arresto) deve essere NC; S2 (marcia) e l\'autoritenuta KM1 (13-14) devono essere NA.'
+          hint: 'Chiediti cosa deve succedere a riposo: la corrente deve passare attraverso lo Stop fino al pulsante di Marcia, ma non deve ancora alimentare la bobina!'
         },
         {
           tavola: 1, title: 'TAVOLA 1 — MARCIA-ARRESTO DI UN MAT', type: 'probe',
           prompt: 'Sintomo: premi S2 e il motore parte, ma appena rilasci S2 il motore si ferma subito. Con la SONDA TESTER attiva, clicca nello schema CAD il componente guasto!',
           targets: ['KM1_13_14'],
-          hint: 'Se il motore non resta acceso al rilascio di S2, il guasto è sul contatto di autoritenuta KM1 (13-14) sul ramo 2.'
+          hint: 'Se il motore parte, la bobina KM1 e la potenza funzionano. Il problema è il percorso parallelo che dovrebbe tenere alimentata la bobina dopo il rilascio del pulsante.'
         },
         {
           tavola: 1, title: 'TAVOLA 1 — MARCIA-ARRESTO DI UN MAT', type: 'sequence',
           prompt: 'Esegui la sequenza fisica di avviamento sicuro cliccando gli organi nell\'ordine cronologico esatto:',
           steps: ['Chiudi Q1', 'Premi S2 (Marcia)', 'Eccita KM1', 'Avvia M1'],
-          hint: 'Prima si chiude Q1, poi si preme S2, si eccita la bobina KM1 e infine parte M1.'
+          hint: 'Segui il flusso dell\'energia: prima si abilita la linea di potenza, poi si invia il comando a 24V, che attiva l\'attuatore elettromeccanico e infine il carico.'
         },
 
         // --- TAVOLA 2 ---
@@ -1078,26 +1096,26 @@
           tavola: 2, title: 'TAVOLA 2 — TELEINVERSIONE DI MARCIA', type: 'code',
           prompt: 'Per armare l\'inversione di marcia, inserisci il codice a 4 cifre formato dai morsetti (ingresso + uscita) dei contatti di interblocco elettrico NC posti a monte di KM1 e KM2.',
           answer: '2122',
-          hint: 'Guarda i due contatti NC rossi di KM2 e KM1 subito sopra le bobine: i morsetti sono 21 e 22.'
+          hint: 'Un contatto ausiliario NC di blocco utilizza la seconda posizione del contattore (decina 2): la coppia standard di ingresso/uscita termina con 1 e 2.'
         },
         {
           tavola: 2, title: 'TAVOLA 2 — TELEINVERSIONE DI MARCIA', type: 'jumper',
           prompt: 'Completa l\'interblocco! Clicca coppie di morsetti per stendere i 2 ponticelli: collega KM2:22 a KM1:A1, e KM1:22 a KM2:A1. Poi premi ALIMENTA.',
           terminals: ['KM2:22', 'KM1:A1', 'KM1:22', 'KM2:A1', 'S1:2', '0V'],
           requiredPairs: [['KM2:22', 'KM1:A1'], ['KM1:22', 'KM2:A1']],
-          hint: 'Clicca KM2:22 poi KM1:A1 per il primo cavo; poi clicca KM1:22 e KM2:A1 per il secondo.'
+          hint: 'L\'interblocco è incrociato: l\'uscita del contatto NC di un contattore deve alimentare il morsetto di ingresso (A1) della bobina dell\'altro contattore.'
         },
         {
           tavola: 2, title: 'TAVOLA 2 — TELEINVERSIONE DI MARCIA', type: 'probe',
           prompt: 'Sintomo: premendo Salita (S2) e Discesa (S3) insieme avviene un cortocircuito tra L1 e L3 e salta Q1! Clicca nello schema CAD uno dei due contatti di interblocco (21-22).',
           targets: ['KM2_21_22', 'KM1_21_22'],
-          hint: 'I contatti di interblocco NC (21-22) sono posti appena sopra le bobine KM1 e KM2.'
+          hint: 'Se due contattori si chiudono contemporaneamente creando un corto tra fasi, manca la protezione elettrica posta subito sopra le loro bobine.'
         },
         {
           tavola: 2, title: 'TAVOLA 2 — TELEINVERSIONE DI MARCIA', type: 'sequence',
           prompt: 'L\'argano sta salendo (KM1 attivo). Esegui la manovra corretta per invertire il senso in Discesa:',
           steps: ['Premi S1 (Arresto)', 'Diseccita KM1', 'Premi S3 (Discesa)', 'Eccita KM2 (Inversione 2 fasi)'],
-          hint: 'Devi prima premere S1 per diseccitare KM1 e richiudere l\'interblocco, poi premere S3.'
+          hint: 'Finché il primo contattore è eccitato, il suo interblocco tiene aperto il ramo opposto. Devi prima fermare tutto e poi comandare il nuovo senso di marcia.'
         },
 
         // --- TAVOLA 3 ---
@@ -1105,7 +1123,7 @@
           tavola: 3, title: 'TAVOLA 3 — AVVIAMENTO RITARDATO CON TIMER', type: 'code',
           prompt: 'Leggi le tabelle NA/NC e i rami: inserisci il codice a 6 cifre formato dal ramo in cui T1 avvia K2M, il ramo in cui T1 spegne H4, e i morsetti del contatto NC di T1 sul ramo 7.',
           answer: '372122',
-          hint: 'Tabella T1: NA su ramo 3, NC su ramo 7. Sul ramo 7 i morsetti di T1 sono 21 e 22.'
+          hint: 'Segui i numeri dei rami in alto sullo schema: trova dove il timer chiude il contattore principale, dove apre la spia del timer, e leggi i morsetti del relativo contatto NC.'
         },
         {
           tavola: 3, title: 'TAVOLA 3 — AVVIAMENTO RITARDATO CON TIMER', type: 'din',
@@ -1115,20 +1133,20 @@
             { id: 'K2M_6', label: 'K2M ramo 6 (H3)', target: 'NC', init: 'NA' },
             { id: 'T1_7', label: 'T1 ramo 7 (H4)', target: 'NC', init: 'NA' }
           ],
-          hint: 'H2 (Marcia) usa K2M NA; H3 (Arresto) usa K2M NC; H4 (Timer) usa T1 NC.'
+          hint: 'Una spia di Marcia si accende solo quando il contattore è eccitato; una spia di Arresto o di attesa Timer si accende quando il rispettivo organo NON ha ancora commutato.'
         },
         {
           tavola: 3, title: 'TAVOLA 3 — AVVIAMENTO RITARDATO CON TIMER', type: 'probe',
           prompt: 'Sintomo: premi S2, la spia H4 si accende e poi si spegne a fine conteggio, ma il motore M1 non parte mai! Clicca nello schema il contatto ritardato di T1 sul ramo 3 che comanda K2M.',
           targets: ['T1_11_14'],
-          hint: 'Guarda il ramo 3: il contatto ritardato T1 (11-14) è subito sopra la bobina K2M.'
+          hint: 'Se il timer conta regolarmente ma il contattore di potenza non si eccita, controlla il contatto temporizzato NA che dovrebbe chiudersi allo scadere del tempo.'
         },
         {
           tavola: 3, title: 'TAVOLA 3 — AVVIAMENTO RITARDATO CON TIMER', type: 'sequence',
           prompt: 'Imposta la manopola del timer T1 esattamente a 5 secondi, poi esegui la sequenza di attivazione ritardata:',
           dialTarget: 5,
           steps: ['Premi S2 (Pm)', 'Eccita K1 + T1 (H4 ON)', 'Scade Timer T1', 'Chiude K2M (M1 + H2 ON)'],
-          hint: 'Trascina la manopola T1 su 5s, poi ordina: S2 -> K1+T1 -> Scade T1 -> K2M.'
+          hint: 'Prima regola il ritardo richiesto sulla manopola, poi attiva il relè ausiliario col timer, attendi la fine del conteggio e infine chiudi il motore.'
         },
 
         // --- TAVOLA 4 ---
@@ -1136,7 +1154,7 @@
           tavola: 4, title: 'TAVOLA 4 — AVVIAMENTO STELLA-TRIANGOLO (Y-Δ)', type: 'code',
           prompt: 'Nel circuito di comando Stella-Triangolo, inserisci il codice a 4 cifre formato dai morsetti del contatto NC di T1 (ramo 2) che alimenta la bobina Stella KM2.',
           answer: '1516',
-          hint: 'Guarda il contatto NC di T1 sul ramo 2 (Stella Y): i morsetti sono 15 e 16.'
+          hint: 'I contatti temporizzati di un relè timer usano spesso una numerazione dedicata (es. 15 comune, 16 NC, 18 NA). Osserva il contatto NC del timer sopra la bobina di Stella.'
         },
         {
           tavola: 4, title: 'TAVOLA 4 — AVVIAMENTO STELLA-TRIANGOLO (Y-Δ)', type: 'din',
@@ -1146,20 +1164,20 @@
             { id: 'KM3_Y', label: 'KM3 (su ramo Y)', target: 'NC', init: 'NA' },
             { id: 'KM2_D', label: 'KM2 (su ramo Δ)', target: 'NC', init: 'NA' }
           ],
-          hint: 'Tutti e 3 devono essere NC: T1 apre la Stella a fine tempo, KM3 e KM2 si interbloccano a vicenda.'
+          hint: 'All\'avvio il ramo Stella deve essere subito alimentabile e poi aprirsi allo scadere del timer; inoltre Stella e Triangolo devono escludersi a vicenda.'
         },
         {
           tavola: 4, title: 'TAVOLA 4 — AVVIAMENTO STELLA-TRIANGOLO (Y-Δ)', type: 'probe',
           prompt: 'Sintomo: il motore parte a Stella, ma al cambio a Triangolo avviene un cortocircuito netto! Clicca nello schema la bobina di STELLA (KM2) o il suo interblocco NC sul ramo 3.',
           targets: ['KM2_coil', 'KM2_21_22'],
-          hint: 'Clicca sulla bobina KM2 (ramo 2) oppure sul contatto NC KM2 (21-22) sul ramo 3.'
+          hint: 'Un corto al momento della commutazione Y-Δ significa che il contattore di Stella è rimasto chiuso mentre si chiudeva quello di Triangolo. Verifica la bobina o il suo blocco NC.'
         },
         {
           tavola: 4, title: 'TAVOLA 4 — AVVIAMENTO STELLA-TRIANGOLO (Y-Δ)', type: 'sequence',
           prompt: 'Imposta il tempo di commutazione Y-Δ su T1 a 8 secondi, poi esegui la sequenza finale di avviamento ad alto carico!',
           dialTarget: 8,
           steps: ['Premi S2 (Avvio)', 'Chiude KM1 + KM2 (Stella Y)', 'Apre KM2 (Fine Y)', 'Chiude KM3 (Triangolo Δ)'],
-          hint: 'Imposta T1 = 8s, poi: S2 -> KM1+KM2 (Stella) -> Apre KM2 -> Chiude KM3 (Triangolo).'
+          hint: 'Imposta il tempo richiesto sul timer, poi segui la logica fisica: prima linea+stella (tensione ridotta), poi apertura della stella, infine chiusura del triangolo.'
         }
       ];
 
@@ -1370,9 +1388,11 @@
 
       function getRank() {
         if (state.emerg) return { l: 'C', t: 'Apprendista Elettricista' };
-        if (state.totalErr <= 2 && state.time > 900) return { l: 'S', t: 'Ingegnere Capo Automazione' };
-        if (state.totalErr <= 6 && state.time > 300) return { l: 'A', t: 'Tecnico Specializzato' };
-        if (state.totalErr <= 12) return { l: 'B', t: 'Manutentore di Linea' };
+        const usedHints = 4 - state.tokens;
+        const effErr = state.totalErr + usedHints * 2;
+        if (usedHints === 0 && state.totalErr <= 2 && state.time > 900) return { l: 'S', t: 'Ingegnere Capo Automazione' };
+        if (effErr <= 6 && state.time > 300) return { l: 'A', t: 'Tecnico Specializzato' };
+        if (effErr <= 12) return { l: 'B', t: 'Manutentore di Linea' };
         return { l: 'C', t: 'Apprendista Elettricista' };
       }
 
@@ -1416,6 +1436,20 @@
         }
       }
 
+      function unlockLevel2() {
+        localStorage.setItem('torre_operatore', state.team.toUpperCase() || 'OPERATORE-01');
+        localStorage.setItem('torre_liv1_ok', '1');
+        if (!document.getElementById('btnNextLiv2')) {
+          const btn = document.createElement('a');
+          btn.id = 'btnNextLiv2';
+          btn.href = 'livello2.html';
+          btn.textContent = '▶ ACCEDI AL LIVELLO 2: ACCESSI & CABINA';
+          btn.className = 'block mt-3 px-4 py-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs text-center uppercase tracking-wider transition';
+          const box = $('leaderboardStatusBox');
+          if (box && box.parentNode) box.parentNode.insertBefore(btn, box.nextSibling);
+        }
+      }
+
       function finishMission() {
         state.phase = 'done'; clearTimers(); sfxWin();
         $('sysDot').className = 'w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_12px_#00e676]';
@@ -1428,8 +1462,24 @@
         $('repHints').textContent = `${4 - state.tokens}/4`;
         $('screenGame').classList.add('hidden');
         $('screenReport').classList.remove('hidden');
+        unlockLevel2();
         submitScoreToLeaderboard();
       }
+
+      function prepareChallenge() {
+        const ch = CHALLENGES[state.idx];
+        state.hintUsed = false;
+        state.consecErr = 0;
+        state.codeBuf = '';
+        state.dinState = {};
+        state.jumperFirst = null;
+        state.jumperWires = [];
+        state.seqPicked = [];
+        state.dialVal = 1;
+
+        if (ch.type === 'din') {
+          ch.modules.forEach((m) => { state.dinState[m.id] = m.init; });
+        }
         if (ch.type === 'sequence') {
           state.seqShuffled = shuffle(ch.steps.map((text, order) => ({ text, order })));
         }
@@ -1454,11 +1504,11 @@
         }[ch.type];
         $('chTypeBadge').textContent = meta.t;
         $('chTypeBadge').className = `text-[11px] font-bold px-2 py-0.5 rounded border ${meta.c}`;
-        $('chPrompt').textContent = ch.prompt;
+        $('chPrompt').innerHTML = renderGlossaryText(ch.prompt);
 
         if (state.hintUsed) {
           $('hintBox').classList.remove('hidden');
-          $('hintText').textContent = ch.hint;
+          $('hintText').innerHTML = renderGlossaryText(ch.hint);
           $('btnHint').disabled = true;
         } else {
           $('hintBox').classList.add('hidden');
@@ -1760,10 +1810,26 @@
 
       function getRank() {
         if (state.emerg) return { l: 'C', t: 'Apprendista Elettricista' };
-        if (state.totalErr <= 2 && state.time > 900) return { l: 'S', t: 'Ingegnere Capo Automazione' };
-        if (state.totalErr <= 6 && state.time > 300) return { l: 'A', t: 'Tecnico Specializzato' };
-        if (state.totalErr <= 12) return { l: 'B', t: 'Manutentore di Linea' };
+        const usedHints = 4 - state.tokens;
+        const effErr = state.totalErr + usedHints * 2;
+        if (usedHints === 0 && state.totalErr <= 2 && state.time > 900) return { l: 'S', t: 'Ingegnere Capo Automazione' };
+        if (effErr <= 6 && state.time > 300) return { l: 'A', t: 'Tecnico Specializzato' };
+        if (effErr <= 12) return { l: 'B', t: 'Manutentore di Linea' };
         return { l: 'C', t: 'Apprendista Elettricista' };
+      }
+
+      function unlockLevel2() {
+        localStorage.setItem('torre_operatore', state.team.toUpperCase() || 'OPERATORE-01');
+        localStorage.setItem('torre_liv1_ok', '1');
+        if (!document.getElementById('btnNextLiv2')) {
+          const btn = document.createElement('a');
+          btn.id = 'btnNextLiv2';
+          btn.href = 'livello2.html';
+          btn.textContent = '▶ ACCEDI AL LIVELLO 2: ACCESSI & CABINA';
+          btn.className = 'block mt-3 px-4 py-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs text-center uppercase tracking-wider transition';
+          const box = $('leaderboardStatusBox');
+          if (box && box.parentNode) box.parentNode.insertBefore(btn, box.nextSibling);
+        }
       }
 
       function finishMission() {
@@ -1778,6 +1844,7 @@
         $('repHints').textContent = `${4 - state.tokens}/4`;
         $('screenGame').classList.add('hidden');
         $('screenReport').classList.remove('hidden');
+        unlockLevel2();
       }
 
       function resetAll() {
@@ -1835,31 +1902,141 @@
         else if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); handleKey('CANC'); }
         else if (e.key === 'Enter') { e.preventDefault(); handleKey('ENTER'); }
       });
+
+      /* =========================================================
+         GLOSSARIO DIDATTICO INTERATTIVO (💡)
+         ========================================================= */
+      const GLOSSARY = {
+        nc: {
+          title: 'Contatto NC (Normalmente Chiuso)',
+          body: 'A riposo (senza comando o bobina diseccitata) lascia passare la corrente. Quando viene azionato o il contattore si eccita, si APRE interrompendo il circuito.',
+          symbol: 'Numerazione IEC: cifre finali 1-2 (es. 1-2 su pulsanti, 21-22 sui contattori, 15-16 sui timer).'
+        },
+        na: {
+          title: 'Contatto NA (Normalmente Aperto)',
+          body: 'A riposo è aperto e non fa passare corrente. Si CHIUDE solo quando si preme il pulsante o si eccita la bobina del contattore/relè.',
+          symbol: 'Numerazione IEC: cifre finali 3-4 (es. 3-4 su pulsanti, 13-14 o 23-24 sui contattori, 15-18 sui timer).'
+        },
+        autoritenuta: {
+          title: 'Autoritenuta (Automantenimento)',
+          body: 'È un contatto ausiliario NA del contattore collegato in parallelo al pulsante di marcia. Serve a mantenere eccitata la bobina anche dopo che l\'operatore ha rilasciato il pulsante.',
+          symbol: 'Esempio tipico: contatto KM1 (13-14) in parallelo al pulsante di marcia S2 (3-4).'
+        },
+        interblocco: {
+          title: 'Interblocco Elettrico',
+          body: 'Sistema di sicurezza che impedisce a due contattori incompatibili (es. Salita/Discesa o Stella/Triangolo) di chiudersi contemporaneamente, evitando un cortocircuito tra fasi.',
+          symbol: 'Si realizza inserendo un contatto NC di un contattore in serie alla bobina dell\'altro (es. KM2 21-22 prima di KM1 A1).'
+        },
+        bobina: {
+          title: 'Bobina del Contattore / Relè',
+          body: 'È l\'elettromagnete che, alimentato a bassa tensione di comando (es. 24V), attira l\'equipaggio mobile facendo commutare tutti i contatti di potenza e ausiliari del componente.',
+          symbol: 'Morsetti standard IEC della bobina: A1 (ingresso comando) e A2 (ritorno a 0V).'
+        },
+        morsetti: {
+          title: 'Morsetti e Numerazione IEC',
+          body: 'I numeri vicino ai contatti identificano la funzione: la prima cifra indica la posizione del contatto sul dispositivo, la seconda indica il tipo (1-2 = NC, 3-4 = NA, 7-8 = ritardato NA).',
+          symbol: 'Potenza trifase: 1-2, 3-4, 5-6 | Ausiliari: 13-14 (NA), 21-22 (NC) | Bobina: A1-A2.'
+        },
+        'guida din': {
+          title: 'Guida DIN (EN 50022)',
+          body: 'Profilato metallico standard da 35 mm usato nei quadri elettrici per agganciare rapidamente interruttori, contattori, relè e morsettiere.',
+          symbol: 'Nel simulatore rappresenta il quadro di montaggio dove imposti i moduli prima di dare tensione.'
+        },
+        timer: {
+          title: 'Temporizzatore (Relè Timer)',
+          body: 'Dispositivo che ritarda l\'apertura o la chiusura dei propri contatti dopo che la sua bobina viene alimentata (ritardo all\'eccitazione) o diseccitata.',
+          symbol: 'Sigla tipica: T1 / KT1. I contatti temporizzati usano spesso 15-16-18 oppure 55-56 / 67-68.'
+        },
+        'stella-triangolo': {
+          title: 'Avviamento Stella-Triangolo (Y-Δ)',
+          body: 'Tecnica per ridurre la corrente di spunto nei motori asincroni trifase: il motore parte collegato a Stella (tensione ridotta di √3) e dopo pochi secondi commuta a Triangolo per la piena potenza.',
+          symbol: 'Richiede 3 contattori: Linea (KM1), Stella (KM2) e Triangolo (KM3), con interblocco tra KM2 e KM3.'
+        },
+        cortocircuito: {
+          title: 'Cortocircuito tra Fasi',
+          body: 'Contatto diretto a bassissima resistenza tra due conduttori di fase diversi (es. L1 e L3). Genera una corrente altissima che fa intervenire le protezioni magnetotermiche (Q1).',
+          symbol: 'In teleinversione o Y-Δ accade se due contattori di potenza chiudono insieme senza interblocco.'
+        },
+        'sonda tester': {
+          title: 'Sonda Tester / Multimetro',
+          body: 'Strumento diagnostico per verificare continuità o presenza di tensione nei punti dello schema elettrico e individuare il componente interrotto o in corto.',
+          symbol: 'Attiva la sonda e clicca direttamente sul simbolo CAD sospetto per misurare lo stato del ramo.'
+        },
+        ramo: {
+          title: 'Ramo del Circuito di Comando',
+          body: 'Ogni colonna verticale numerata tra la linea di alimentazione superiore (24V) e quella inferiore (0V) nello schema funzionale.',
+          symbol: 'I numeri di ramo in alto (1, 2, 3...) servono a localizzare rapidamente bobine e contatti.'
+        },
+        ponticelli: {
+          title: 'Ponticello di Collegamento',
+          body: 'Spezzone di cavo che collega elettricamente due morsetti nello stesso quadro per portare il potenziale o chiudere un circuito di comando/interblocco.',
+          symbol: 'Esempio: collegare l\'uscita 22 di un contatto NC all\'ingresso A1 della bobina successiva.'
+        }
+      };
+
+      const GLOSSARY_ALIASES = {
+        nc: 'nc', na: 'na', autoritenuta: 'autoritenuta',
+        interblocco: 'interblocco', interblocchi: 'interblocco',
+        bobina: 'bobina', bobine: 'bobina',
+        morsetto: 'morsetti', morsetti: 'morsetti',
+        'guida din': 'guida din',
+        timer: 'timer', temporizzatore: 'timer', temporizzato: 'timer',
+        'stella-triangolo': 'stella-triangolo', 'y-δ': 'stella-triangolo',
+        cortocircuito: 'cortocircuito',
+        'sonda tester': 'sonda tester',
+        ramo: 'ramo', rami: 'ramo',
+        ponticelli: 'ponticelli', ponticello: 'ponticelli'
+      };
+
+      const GLOSSARY_REGEX = new RegExp(
+        '(' + Object.keys(GLOSSARY_ALIASES)
+          .sort((a, b) => b.length - a.length)
+          .map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+          .join('|') + ')(?![\\wÀ-ÿ])',
+        'gi'
+      );
+
+      function escapeHtmlStr(s) {
+        return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function renderGlossaryText(text) {
+        const escaped = escapeHtmlStr(text);
+        return escaped.replace(GLOSSARY_REGEX, (match, _p1, offset, full) => {
+          const prev = offset > 0 ? full[offset - 1] : '';
+          if (/[\wÀ-ÿ]/.test(prev)) return match;
+          const key = GLOSSARY_ALIASES[match.toLowerCase()];
+          if (!key || !GLOSSARY[key]) return match;
+          return `<button type="button" class="glossary-term inline-flex items-center gap-0.5 px-1.5 py-0.5 mx-0.5 rounded bg-amber-500/15 hover:bg-amber-400/30 border border-amber-400/50 text-amber-200 font-semibold transition cursor-pointer align-baseline" data-term="${key}" title="Spiegazione didattica">${match} <span aria-hidden="true">💡</span></button>`;
+        });
+      }
+
+      function openGlossaryModal(key) {
+        const item = GLOSSARY[key];
+        if (!item) return;
+        $('glossaryTitle').textContent = item.title;
+        $('glossaryBody').textContent = item.body;
+        $('glossarySymbol').textContent = '📌 ' + item.symbol;
+        $('modalGlossary').classList.remove('hidden');
+      }
+
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('.glossary-term');
+        if (btn) {
+          e.preventDefault();
+          openGlossaryModal(btn.dataset.term);
+        }
+      });
+      $('btnGlossaryClose').addEventListener('click', () => $('modalGlossary').classList.add('hidden'));
+      $('btnGlossaryOk').addEventListener('click', () => $('modalGlossary').classList.add('hidden'));
+      $('modalGlossary').addEventListener('click', (e) => {
+        if (e.target === $('modalGlossary')) $('modalGlossary').classList.add('hidden');
+      });
+
+      window.addEventListener('beforeunload', (e) => {
+        if (state.phase === 'playing') { e.preventDefault(); e.returnValue = ''; }
+      });
     })();
   </script>
-<script>
-  // Intercetta l'invio a /api/classifica del Livello 1 per sbloccare il Livello 2
-  const _origFetch = window.fetch;
-  window.fetch = function(url, opts) {
-    if (typeof url === 'string' && url.includes('/api/classifica') && opts?.method === 'POST') {
-      try {
-        const body = JSON.parse(opts.body);
-        localStorage.setItem('torre_operatore', body.squadra || 'OPERATORE-01');
-        localStorage.setItem('torre_liv1_ok', '1');
-        // Mostra pulsante di passaggio al Livello 2 nel modale di vittoria
-        if (!document.getElementById('btnNextLiv2')) {
-          const btn = document.createElement('a');
-          btn.id = 'btnNextLiv2';
-          btn.href = 'livello2.html';
-          btn.textContent = '▶ ACCEDI AL LIVELLO 2: ACCESSI & CABINA';
-          btn.style.cssText = 'display:block;margin:14px auto 0;padding:12px 18px;background:#22c55e;color:#052e16;font-weight:bold;text-align:center;text-decoration:none;border-radius:6px;letter-spacing:1px;';
-          const box = document.getElementById('rankSendStatus') || document.body;
-          box.parentNode.appendChild(btn);
-        }
-      } catch (e) {}
-    }
-    return _origFetch.apply(this, arguments);
-  };
-</script>
 </body>
 </html>

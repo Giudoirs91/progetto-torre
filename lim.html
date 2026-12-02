@@ -46,6 +46,13 @@
   <script>
     let tabAttivo = 'totale';
     const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    const VALID_RANGHI = new Set(['S', 'A', 'B', 'C']);
+    const escapeHtml = (str) => String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
 
     function setTab(liv, btn) {
       tabAttivo = liv;
@@ -55,36 +62,45 @@
     }
 
     async function carica() {
-      const res = await fetch('/api/classifica?livello=' + tabAttivo);
-      const dati = await res.json();
       const thead = document.getElementById('thead');
       const tbody = document.getElementById('tbody');
 
-      if (tabAttivo === 'totale') {
-        thead.innerHTML = '<tr><th>#</th><th>Operatore</th><th>Livelli Completati</th><th>Tempo Totale</th><th>Errori</th><th>Indizi</th></tr>';
-        if (!dati.length) { tbody.innerHTML = '<tr><td colspan="6">Nessun operatore in classifica...</td></tr>'; return; }
-        tbody.innerHTML = dati.map((d, i) => `
-          <tr>
-            <td>${i + 1}°</td>
-            <td>${d.squadra}</td>
-            <td>${d.livelli.sort().map(l => 'L' + l).join(' • ')} (${d.livelli.length}/3)</td>
-            <td>${fmt(d.tempoSecondi)}</td>
-            <td>${d.errori}</td>
-            <td>${d.indizi}</td>
-          </tr>`).join('');
-      } else {
-        thead.innerHTML = '<tr><th>#</th><th>Operatore</th><th>Rango</th><th>Tempo</th><th>Errori</th><th>Indizi</th><th>Ora</th></tr>';
-        if (!dati.length) { tbody.innerHTML = '<tr><td colspan="7">Nessun operatore ha completato questo livello...</td></tr>'; return; }
-        tbody.innerHTML = dati.map((d, i) => `
-          <tr>
-            <td>${i + 1}°</td>
-            <td>${d.squadra}</td>
-            <td><span class="rango rango-${d.rango}">${d.rango}</span></td>
-            <td>${d.tempoTesto}</td>
-            <td>${d.errori}</td>
-            <td>${d.indizi}</td>
-            <td>${d.timestamp}</td>
-          </tr>`).join('');
+      try {
+        const res = await fetch('/api/classifica?livello=' + encodeURIComponent(tabAttivo));
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const dati = await res.json();
+
+        if (tabAttivo === 'totale') {
+          thead.innerHTML = '<tr><th>#</th><th>Operatore</th><th>Livelli Completati</th><th>Tempo Totale</th><th>Errori</th><th>Indizi</th></tr>';
+          if (!dati.length) { tbody.innerHTML = '<tr><td colspan="6">Nessun operatore in classifica...</td></tr>'; return; }
+          tbody.innerHTML = dati.map((d, i) => `
+            <tr>
+              <td>${i + 1}°</td>
+              <td>${escapeHtml(d.squadra)}</td>
+              <td>${(d.livelli || []).slice().sort().map(l => 'L' + Number(l)).join(' • ')} (${(d.livelli || []).length}/3)</td>
+              <td>${fmt(Number(d.tempoSecondi) || 0)}</td>
+              <td>${Number(d.errori) || 0}</td>
+              <td>${Number(d.indizi) || 0}</td>
+            </tr>`).join('');
+        } else {
+          thead.innerHTML = '<tr><th>#</th><th>Operatore</th><th>Rango</th><th>Tempo</th><th>Errori</th><th>Indizi</th><th>Ora</th></tr>';
+          if (!dati.length) { tbody.innerHTML = '<tr><td colspan="7">Nessun operatore ha completato questo livello...</td></tr>'; return; }
+          tbody.innerHTML = dati.map((d, i) => {
+            const rango = VALID_RANGHI.has(d.rango) ? d.rango : 'C';
+            return `
+            <tr>
+              <td>${i + 1}°</td>
+              <td>${escapeHtml(d.squadra)}</td>
+              <td><span class="rango rango-${rango}">${rango}</span></td>
+              <td>${escapeHtml(d.tempoTesto)}</td>
+              <td>${Number(d.errori) || 0}</td>
+              <td>${Number(d.indizi) || 0}</td>
+              <td>${escapeHtml(d.timestamp)}</td>
+            </tr>`;
+          }).join('');
+        }
+      } catch (err) {
+        tbody.innerHTML = '<tr><td colspan="7">Errore di connessione alla classifica...</td></tr>';
       }
     }
 

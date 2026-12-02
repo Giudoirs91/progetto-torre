@@ -473,6 +473,24 @@
     </div>
   </div>
 
+  <!-- GLOSSARY DIDATTICO MODAL -->
+  <div id="modalGlossary" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="max-w-lg w-full hmi-panel rounded-2xl p-5 border-2 border-amber-400/70 shadow-[0_0_30px_rgba(251,191,36,0.2)]">
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div>
+          <div class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">💡 SCHEDA DIDATTICA ELETTROTECNICA</div>
+          <h3 id="glossaryTitle" class="font-tech text-lg text-cyan-300 mt-0.5"></h3>
+        </div>
+        <button id="btnGlossaryClose" type="button" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200">✕</button>
+      </div>
+      <div id="glossaryBody" class="text-xs sm:text-[13px] text-slate-200 leading-relaxed space-y-2"></div>
+      <div id="glossarySymbol" class="mt-3 p-2.5 rounded-lg bg-slate-950/90 border border-slate-700 text-[11px] text-amber-200 font-mono"></div>
+      <div class="mt-4 flex justify-end">
+        <button id="btnGlossaryOk" type="button" class="px-4 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs uppercase">HO CAPITO ✔</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     (function () {
       'use strict';
@@ -1034,7 +1052,7 @@
           tavola: 5, tavolaIdx: 1, title: 'TAVOLA 5 — AUTOMAZIONE MONTACARICHI A 3 PIANI', type: 'code',
           prompt: 'Inserisci il codice a 5 cifre formato dai due morsetti NC del finecorsa di Piano 1 (FC2) seguiti dal numero del ramo della bobina di Discesa (KM2).',
           answer: '21224',
-          hint: 'Sul ramo 2, i morsetti NC di FC2 sono 21 e 22. La bobina KM2 (Discesa) si trova sul ramo 4.'
+          hint: 'Un finecorsa di arresto usa un contatto NC (seconda posizione: 21-22 in IEC). Per la seconda parte, leggi il numero del ramo in alto sopra la bobina di Discesa.'
         },
         {
           tavola: 5, tavolaIdx: 1, title: 'TAVOLA 5 — AUTOMAZIONE MONTACARICHI A 3 PIANI', type: 'din',
@@ -1045,19 +1063,19 @@
             { id: 'INT', label: 'Interbl. KM1/KM2', target: 'NC', init: 'NA' },
             { id: 'P2',  label: 'Chiamata P2', target: 'NA', init: 'NC' }
           ],
-          hint: 'I finecorsa di arresto (FC1, FC2) e l\'interblocco devono essere NC; il pulsante di chiamata P2 deve essere NA.'
+          hint: 'I dispositivi di arresto o sicurezza (finecorsa di piano e interblocchi) lasciano passare corrente finché non intervengono; i pulsanti di chiamata chiudono solo alla pressione.'
         },
         {
           tavola: 5, tavolaIdx: 1, title: 'TAVOLA 5 — AUTOMAZIONE MONTACARICHI A 3 PIANI', type: 'probe',
           prompt: 'La cabina chiamata al Piano 1 non si arresta e continua a salire: usa la SONDA TESTER e clicca direttamente sullo schema il finecorsa di Piano 1 guasto.',
           targets: ['FC2'],
-          hint: 'Cerca il finecorsa FC2 (P1) sul ramo 2 dello schema CAD e cliccaci sopra.'
+          hint: 'Se la cabina non si ferma al piano intermedio, cerca sullo schema di comando il finecorsa meccanico associato a quel piano (numerazione progressiva dal piano 0).'
         },
         {
           tavola: 5, tavolaIdx: 1, title: 'TAVOLA 5 — AUTOMAZIONE MONTACARICHI A 3 PIANI', type: 'sequence',
           prompt: 'Esegui la sequenza di salita sicura al Piano 2 cliccando i comandi nell\'ordine cronologico esatto:',
           steps: ['Chiudi Q1', 'Premi chiamata P2', 'Eccita KM1 (Salita)', 'Intervento FC3 (Arresto P2)'],
-          hint: 'Prima chiudi Q1, poi premi P2, si eccita KM1 (Salita) e infine interviene FC3 per arrestare la cabina.'
+          hint: 'Segui il ciclo completo: prima l\'alimentazione generale, poi il pulsante di chiamata del piano desiderato, l\'avvio del motore e infine l\'arresto automatico a fine corsa.'
         },
 
         // --- TAVOLA 6: Nastro Navetta ---
@@ -1065,7 +1083,7 @@
           tavola: 6, tavolaIdx: 2, title: 'TAVOLA 6 — NASTRO NAVETTA CON CICLO ALTERNATO E SOSTA', type: 'code',
           prompt: 'Inserisci il codice a 5 cifre formato dai morsetti del contatto temporizzato di T1 che avvia il ritorno (KM2), seguiti dal numero del ramo in cui si trova la bobina di T1.',
           answer: '67682',
-          hint: 'Sul ramo 3 il contatto ritardato T1 ha morsetti 67 e 68; la bobina T1 è sul ramo 2.'
+          hint: 'Osserva il contatto ritardato NA del timer sul ramo di ritorno: nei temporizzatori la coppia ritardata usa spesso morsetti alti (67-68). Poi leggi il numero del ramo della bobina timer.'
         },
         {
           tavola: 6, tavolaIdx: 2, title: 'TAVOLA 6 — NASTRO NAVETTA CON CICLO ALTERNATO E SOSTA', type: 'din',
@@ -1076,20 +1094,20 @@
             { id: 'INT', label: 'Interbl. KM1/KM2', target: 'NC', init: 'NA' },
             { id: 'T1',  label: 'Ripartenza T1', target: 'NA', init: 'NC' }
           ],
-          hint: 'FCA, FCB e interblocco sono NC; il contatto temporizzato di ripartenza T1 (67-68) è NA.'
+          hint: 'Finecorsa di arresto e interblocco interrompono la marcia quando attivati; il contatto del timer invece deve chiudersi solo allo scadere del tempo di sosta.'
         },
         {
           tavola: 6, tavolaIdx: 2, title: 'TAVOLA 6 — NASTRO NAVETTA CON CICLO ALTERNATO E SOSTA', type: 'probe',
           prompt: 'Il pacco viaggia verso destra, si ferma su FCB ma non riparte mai indietro: clicca sullo schema il componente che gestisce il tempo di sosta.',
           targets: ['T1'],
-          hint: 'Clicca sulla bobina del temporizzatore T1 sul ramo 2.'
+          hint: 'Se il nastro arriva correttamente a fine corsa ma non inizia mai il ritorno automatico, il guasto è nell\'organo temporizzatore che conta la pausa.'
         },
         {
           tavola: 6, tavolaIdx: 2, title: 'TAVOLA 6 — NASTRO NAVETTA CON CICLO ALTERNATO E SOSTA', type: 'sequence',
           prompt: 'Imposta la manopola del timer di sosta T1 a 5 secondi, poi esegui la sequenza del ciclo navetta:',
           dialMin: 0, dialMax: 10, dialTarget: 5,
           steps: ['Premi S2 (Avanti)', 'Arrivo su FCB', 'Consenso KM2 (Ritorno)'],
-          hint: 'Imposta T1 su 5s, poi clicca: Premi S2 -> Arrivo su FCB -> Consenso KM2.'
+          hint: 'Prima regola il tempo di pausa richiesto sul timer, poi avvia la corsa di andata, raggiungi il finecorsa opposto e infine attiva il ritorno.'
         },
 
         // --- TAVOLA 8: Cancello Industriale ---
@@ -1097,7 +1115,7 @@
           tavola: 8, tavolaIdx: 3, title: 'TAVOLA 8 — CANCELLO INDUSTRIALE SCORREVOLE AUTOMATICO', type: 'code',
           prompt: 'Inserisci il codice a 5 cifre formato dai morsetti NC della fotocellula di sicurezza B1 sul ramo di chiusura, seguiti dal numero del ramo del lampeggiante H1.',
           answer: '21224',
-          hint: 'Sul ramo 2, B1 NC ha morsetti 21 e 22; il lampeggiante H1 è sul ramo 4.'
+          hint: 'Il contatto di sicurezza che interrompe la chiusura è un NC (seconda posizione: 21-22 in IEC); poi individua la colonna verticale dove è collegata la segnalazione luminosa.'
         },
         {
           tavola: 8, tavolaIdx: 3, title: 'TAVOLA 8 — CANCELLO INDUSTRIALE SCORREVOLE AUTOMATICO', type: 'din',
@@ -1108,19 +1126,19 @@
             { id: 'FCA', label: 'FCA (Aperto)', target: 'NC', init: 'NA' },
             { id: 'FCC', label: 'FCC (Chiuso)', target: 'NC', init: 'NA' }
           ],
-          hint: 'B1 in serie alla chiusura, FCA e FCC sono NC; B1 per la riapertura su ostacolo è NA.'
+          hint: 'La fotocellula ha doppia funzione: in serie alla chiusura deve aprire il circuito se c\'è un ostacolo, mentre in parallelo all\'apertura deve chiuderlo per far riaprire il cancello!'
         },
         {
           tavola: 8, tavolaIdx: 3, title: 'TAVOLA 8 — CANCELLO INDUSTRIALE SCORREVOLE AUTOMATICO', type: 'probe',
           prompt: 'Il cancello si apre bene, ma al comando di chiusura resta fermo anche a varco libero: clicca sullo schema il dispositivo ottico di sicurezza guasto.',
           targets: ['B1'],
-          hint: 'Clicca sul contatto NC della fotocellula B1 (21-22) sul ramo 2.'
+          hint: 'Se il cancello rifiuta solo di chiudersi anche senza ostacoli, il consenso mancante è quello del sensore ottico posto in serie al ramo di chiusura.'
         },
         {
           tavola: 8, tavolaIdx: 3, title: 'TAVOLA 8 — CANCELLO INDUSTRIALE SCORREVOLE AUTOMATICO', type: 'sequence',
           prompt: 'Esegui il collaudo completo del cancello con test ostacolo nell\'ordine esatto:',
           steps: ['Premi S2 (Apertura)', 'Verifica H1 (Lampeggiante)', 'Premi S3 (Chiusura)', 'Test Ostacolo B1 (Inversione)'],
-          hint: 'Ordine: S2 (Apertura) -> Verifica H1 -> S3 (Chiusura) -> Test Ostacolo B1.'
+          hint: 'Prima si apre il varco verificando la segnalazione di movimento, poi si comanda la chiusura e durante la corsa si simula l\'ostacolo.'
         },
 
         // --- TAVOLA 9: Porte Automatiche a 2 Motori ---
@@ -1128,7 +1146,7 @@
           tavola: 9, tavolaIdx: 4, title: 'TAVOLA 9 — PORTE AUTOMATICHE A 2 MOTORI (SENSORE B1)', type: 'code',
           prompt: 'Inserisci il codice a 5 cifre formato dai morsetti NA del sensore radar B1 (13-14) seguiti dal numero del ramo del timer di chiusura T1.',
           answer: '13142',
-          hint: 'Sul ramo 1 il radar B1 ha morsetti 13 e 14; la bobina del timer T1 è sul ramo 2.'
+          hint: 'Un contatto NA standard usa la prima coppia (13-14); poi osserva sulla destra del comando in quale ramo è alimentata la bobina del timer.'
         },
         {
           tavola: 9, tavolaIdx: 4, title: 'TAVOLA 9 — PORTE AUTOMATICHE A 2 MOTORI (SENSORE B1)', type: 'din',
@@ -1139,20 +1157,20 @@
             { id: 'T1',  label: 'Timer Chiusura T1', target: 'NA', init: 'NC' },
             { id: 'INT', label: 'Interbl. KM1/KM2', target: 'NC', init: 'NA' }
           ],
-          hint: 'Radar B1 e contatto Timer T1 sono NA; finecorsa FCA e interblocco KM1/KM2 sono NC.'
+          hint: 'Radar e contatto temporizzato di chiusura devono chiudere solo quando attivati; finecorsa di arresto e interblocco invece devono restare chiusi a riposo.'
         },
         {
           tavola: 9, tavolaIdx: 4, title: 'TAVOLA 9 — PORTE AUTOMATICHE A 2 MOTORI (SENSORE B1)', type: 'probe',
           prompt: 'Al passaggio su B1 si apre solo l\'anta sinistra, mentre l\'anta destra resta immobile: clicca sullo schema il motore dell\'anta destra da verificare.',
           targets: ['M2'],
-          hint: 'Nel circuito di potenza a sinistra, clicca sul motore M2 (ANTA DX).'
+          hint: 'Se il comando funziona e una delle due ante si muove regolarmente, il guasto è localizzato nel circuito di potenza sull\'attuatore dell\'altra anta.'
         },
         {
           tavola: 9, tavolaIdx: 4, title: 'TAVOLA 9 — PORTE AUTOMATICHE A 2 MOTORI (SENSORE B1)', type: 'sequence',
           prompt: 'Imposta la manopola del timer di chiusura T1 a 8 secondi, poi esegui la sequenza finale di collaudo delle porte:',
           dialMin: 0, dialMax: 12, dialTarget: 8,
           steps: ['Attiva Radar B1', 'Apertura KM1 (M1+M2)', 'Chiusura Temporizzata KM2'],
-          hint: 'Imposta T1 su 8s, poi clicca: Attiva Radar B1 -> Apertura KM1 (M1+M2) -> Chiusura Temporizzata KM2.'
+          hint: 'Regola il ritardo richiesto sul timer, poi simula il rilevamento di presenza, la conseguente apertura simultanea delle ante e infine la richiusura automatica.'
         }
       ];
 
@@ -1378,11 +1396,11 @@
         }[ch.type];
         $('chTypeBadge').textContent = meta.t;
         $('chTypeBadge').className = `text-[11px] font-bold px-2 py-0.5 rounded border ${meta.c}`;
-        $('chPrompt').textContent = ch.prompt;
+        $('chPrompt').innerHTML = renderGlossaryText(ch.prompt);
 
         if (state.hintUsed) {
           $('hintBox').classList.remove('hidden');
-          $('hintText').textContent = ch.hint;
+          $('hintText').innerHTML = renderGlossaryText(ch.hint);
           $('btnHint').disabled = true;
         } else {
           $('hintBox').classList.add('hidden');
@@ -1669,9 +1687,11 @@
 
       function getRank() {
         if (state.emerg) return { l: 'C', t: 'Apprendista Elettricista' };
-        if (state.totalErr <= 2 && state.time >= 900) return { l: 'S', t: 'Ingegnere Capo Automazione' };
-        if (state.totalErr <= 5) return { l: 'A', t: 'Tecnico Specializzato' };
-        if (state.totalErr <= 9) return { l: 'B', t: 'Manutentore di Linea' };
+        const usedHints = 4 - state.tokens;
+        const effErr = state.totalErr + usedHints * 2;
+        if (usedHints === 0 && state.totalErr <= 2 && state.time > 900) return { l: 'S', t: 'Ingegnere Capo Automazione' };
+        if (effErr <= 6 && state.time > 300) return { l: 'A', t: 'Tecnico Specializzato' };
+        if (effErr <= 12) return { l: 'B', t: 'Manutentore di Linea' };
         return { l: 'C', t: 'Apprendista Elettricista' };
       }
 
@@ -1810,6 +1830,144 @@
         if (/^[0-9]$/.test(e.key)) { e.preventDefault(); handleKey(e.key); }
         else if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); handleKey('CANC'); }
         else if (e.key === 'Enter') { e.preventDefault(); handleKey('ENTER'); }
+      });
+
+      /* =========================================================
+         GLOSSARIO DIDATTICO INTERATTIVO (💡)
+         ========================================================= */
+      const GLOSSARY = {
+        nc: {
+          title: 'Contatto NC (Normalmente Chiuso)',
+          body: 'A riposo lascia passare la corrente; si APRE solo quando il dispositivo interviene (es. finecorsa raggiunto, ostacolo su fotocellula, contattore opposto eccitato).',
+          symbol: 'Numerazione IEC: cifre finali 1-2 (es. 21-22 sui contatti ausiliari e di sicurezza).'
+        },
+        na: {
+          title: 'Contatto NA (Normalmente Aperto)',
+          body: 'A riposo è aperto. Si CHIUDE solo quando arriva il comando (pulsante premuto, sensore attivato o fine tempo del timer).',
+          symbol: 'Numerazione IEC: cifre finali 3-4 (es. 13-14 su pulsanti/sensori) o 7-8 (67-68 su timer NA).'
+        },
+        finecorsa: {
+          title: 'Interruttore di Finecorsa',
+          body: 'Sensore elettromeccanico azionato fisicamente dal movimento della cabina, del nastro o del cancello a fine corsa. Di solito usa un contatto NC per arrestare il motore in sicurezza.',
+          symbol: 'Sigle tipiche: FC1, FC2, FCA, FCC.'
+        },
+        interblocco: {
+          title: 'Interblocco Elettrico (KM1/KM2)',
+          body: 'Protezione che impedisce l\'attivazione simultanea di Salita/Discesa o Apertura/Chiusura, evitando il cortocircuito tra fasi nel circuito di potenza.',
+          symbol: 'Un contatto NC di KM1 blocca la bobina KM2 e viceversa.'
+        },
+        bobina: {
+          title: 'Bobina del Contattore / Timer',
+          body: 'Elemento che, ricevendo tensione a 24V tra A1 e A2, attiva il dispositivo (contattore motore o conteggio temporizzatore).',
+          symbol: 'Rappresentata nello schema come un rettangolo alla base del ramo, tra il comando e lo 0V.'
+        },
+        morsetti: {
+          title: 'Morsetti e Numerazione IEC',
+          body: 'I numeri accanto ai contatti indicano la funzione: finale 1-2 = NC, finale 3-4 = NA, mentre 67-68 indica un contatto NA temporizzato.',
+          symbol: 'Leggi i numeri direttamente sopra e sotto il simbolo del contatto nello schema CAD.'
+        },
+        'guida din': {
+          title: 'Guida DIN (EN 50022)',
+          body: 'Barra standard da 35 mm all\'interno del quadro elettrico su cui si montano i moduli di comando e sicurezza.',
+          symbol: 'Nel simulatore ti permette di configurare lo stato a riposo (NA/NC) dei contatti prima di alimentare.'
+        },
+        timer: {
+          title: 'Timer / Temporizzatore',
+          body: 'Relè che avvia un conteggio quando alimentato e commuta i suoi contatti solo allo scadere del tempo impostato (es. sosta nastro o richiusura automatica).',
+          symbol: 'Sigla: T1. La manopola regola i secondi di ritardo prima della commutazione.'
+        },
+        fotocellula: {
+          title: 'Fotocellula di Sicurezza',
+          body: 'Barriera ottica a infrarossi che rileva ostacoli nel varco. In serie alla chiusura apre il circuito (NC) per fermare la corsa; in parallelo all\'apertura chiude (NA) per far riaprire.',
+          symbol: 'Sigla nello schema: B1 (spesso dotata sia di contatto NC 21-22 che di contatto NA).'
+        },
+        radar: {
+          title: 'Sensore Radar di Presenza',
+          body: 'Rilevatore a microonde posto sopra le porte automatiche: quando rileva una persona in avvicinamento chiude il proprio contatto NA avviando l\'apertura.',
+          symbol: 'Sigla: B1 (contatto NA 13-14 sul ramo di comando apertura).'
+        },
+        lampeggiante: {
+          title: 'Segnalatore Lampeggiante',
+          body: 'Segnalazione visiva obbligatoria su cancelli e varchi motorizzati che avvisa del movimento in corso.',
+          symbol: 'Sigla tipica: H1, collegato su un ramo dedicato del circuito di segnalazione.'
+        },
+        ramo: {
+          title: 'Ramo del Circuito di Comando',
+          body: 'Ogni colonna verticale numerata tra il rail superiore a 24V e quello inferiore a 0V nello schema funzionale.',
+          symbol: 'I numeri di ramo in alto aiutano a individuare bobine, spie e contatti.'
+        },
+        'sonda tester': {
+          title: 'Sonda Tester / Multimetro',
+          body: 'Strumento per verificare continuità e funzionamento dei singoli componenti direttamente sullo schema CAD.',
+          symbol: 'Con la sonda attiva, clicca sul simbolo sospetto nello schema per testarlo.'
+        }
+      };
+
+      const GLOSSARY_ALIASES = {
+        nc: 'nc', na: 'na',
+        finecorsa: 'finecorsa',
+        interblocco: 'interblocco',
+        bobina: 'bobina',
+        morsetti: 'morsetti', morsetto: 'morsetti',
+        'guida din': 'guida din',
+        timer: 'timer', temporizzatore: 'timer', temporizzato: 'timer',
+        fotocellula: 'fotocellula',
+        radar: 'radar',
+        lampeggiante: 'lampeggiante',
+        ramo: 'ramo', rami: 'ramo',
+        'sonda tester': 'sonda tester'
+      };
+
+      const GLOSSARY_REGEX = new RegExp(
+        '(' + Object.keys(GLOSSARY_ALIASES)
+          .sort((a, b) => b.length - a.length)
+          .map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+          .join('|') + ')(?![\\wÀ-ÿ])',
+        'gi'
+      );
+
+      function escapeHtmlStr(s) {
+        return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function renderGlossaryText(text) {
+        const escaped = escapeHtmlStr(text);
+        return escaped.replace(GLOSSARY_REGEX, (match, _p1, offset, full) => {
+          const prev = offset > 0 ? full[offset - 1] : '';
+          if (/[\wÀ-ÿ]/.test(prev)) return match;
+          const key = GLOSSARY_ALIASES[match.toLowerCase()];
+          if (!key || !GLOSSARY[key]) return match;
+          return `<button type="button" class="glossary-term inline-flex items-center gap-0.5 px-1.5 py-0.5 mx-0.5 rounded bg-amber-500/15 hover:bg-amber-400/30 border border-amber-400/50 text-amber-200 font-semibold transition cursor-pointer align-baseline" data-term="${key}" title="Spiegazione didattica">${match} <span aria-hidden="true">💡</span></button>`;
+        });
+      }
+
+      function openGlossaryModal(key) {
+        const item = GLOSSARY[key];
+        if (!item) return;
+        $('glossaryTitle').textContent = item.title;
+        $('glossaryBody').textContent = item.body;
+        $('glossarySymbol').textContent = '📌 ' + item.symbol;
+        $('modalGlossary').classList.remove('hidden');
+      }
+
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('.glossary-term');
+        if (btn) {
+          e.preventDefault();
+          openGlossaryModal(btn.dataset.term);
+        }
+      });
+      $('btnGlossaryClose').addEventListener('click', () => $('modalGlossary').classList.add('hidden'));
+      $('btnGlossaryOk').addEventListener('click', () => $('modalGlossary').classList.add('hidden'));
+      $('modalGlossary').addEventListener('click', (e) => {
+        if (e.target === $('modalGlossary')) $('modalGlossary').classList.add('hidden');
+      });
+
+      const savedOp = localStorage.getItem('torre_operatore');
+      if (savedOp && $('inputOperator')) $('inputOperator').value = savedOp;
+
+      window.addEventListener('beforeunload', (e) => {
+        if (state.phase === 'playing') { e.preventDefault(); e.returnValue = ''; }
       });
     })();
   </script>
