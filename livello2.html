@@ -1736,6 +1736,20 @@
         }
       }
 
+      function unlockLevel3() {
+        localStorage.setItem('torre_operatore', state.operator.toUpperCase() || 'OPERATORE-01');
+        localStorage.setItem('torre_liv2_ok', '1');
+        if (!document.getElementById('btnNextLiv3')) {
+          const btn = document.createElement('a');
+          btn.id = 'btnNextLiv3';
+          btn.href = 'livello3.html';
+          btn.textContent = '▶ ACCEDI AL LIVELLO 3: BOSS FINALE';
+          btn.className = 'block mt-3 px-4 py-3 rounded-lg bg-rose-500 hover:bg-rose-400 text-slate-950 font-extrabold text-xs text-center uppercase tracking-wider transition';
+          const box = $('leaderboardStatusBox');
+          if (box && box.parentNode) box.parentNode.insertBefore(btn, box.nextSibling);
+        }
+      }
+
       function finishMission() {
         state.phase = 'done';
         clearTimers();
@@ -1751,6 +1765,7 @@
         $('repHints').textContent = `${4 - state.tokens}/4`;
         $('screenGame').classList.add('hidden');
         $('screenReport').classList.remove('hidden');
+        unlockLevel3();
         submitScoreToLeaderboard();
       }
 

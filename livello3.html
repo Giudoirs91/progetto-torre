@@ -1,0 +1,1647 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PROGETTO TORRE — Livello 3: BOSS FINALE</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-dark: #090d14;
+      --panel-bg: #121824;
+      --cyan: #00e5ff;
+      --amber: #ffb300;
+      --emerald: #00e676;
+      --danger: #ff3d57;
+    }
+
+    body {
+      font-family: 'JetBrains Mono', monospace;
+      background-color: var(--bg-dark);
+      color: #e2f1ff;
+      background-image:
+        linear-gradient(rgba(255, 61, 87, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 229, 255, 0.03) 1px, transparent 1px);
+      background-size: 26px 26px;
+      overflow-x: hidden;
+    }
+
+    .font-tech { font-family: 'Orbitron', 'JetBrains Mono', monospace; }
+
+    .hmi-panel {
+      background: linear-gradient(180deg, #161d2b 0%, #0c121c 100%);
+      border: 1px solid #2a3447;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 8px 24px rgba(0,0,0,0.6);
+    }
+
+    .cad-viewport {
+      background-color: #f8fafc;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.22) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.22) 1px, transparent 1px);
+      background-size: 20px 20px;
+      overflow: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #475569 #e2e8f0;
+    }
+
+    .cad-svg-wrapper {
+      transform-origin: top left;
+      transition: transform 0.16s ease-out;
+      display: inline-block;
+      min-width: 100%;
+    }
+
+    .probe-active .cad-viewport {
+      cursor: crosshair;
+      box-shadow: inset 0 0 0 3px #ff3d57;
+    }
+    .cad-hitbox {
+      fill: transparent;
+      stroke: transparent;
+      stroke-width: 2.5;
+      pointer-events: none;
+      transition: fill 0.15s ease, stroke 0.15s ease;
+    }
+    .probe-active .cad-hitbox {
+      pointer-events: all;
+      cursor: crosshair;
+    }
+    .probe-active .cad-hitbox:hover {
+      fill: rgba(0, 229, 255, 0.2);
+      stroke: #0284c7;
+      stroke-dasharray: 5 3;
+    }
+    .cad-hitbox.flash-wrong {
+      fill: rgba(255, 61, 87, 0.35) !important;
+      stroke: #ff3d57 !important;
+    }
+    .cad-hitbox.flash-right {
+      fill: rgba(0, 230, 118, 0.38) !important;
+      stroke: #00e676 !important;
+    }
+
+    .hmi-key {
+      background: linear-gradient(180deg, #1f2b3d 0%, #141c28 100%);
+      border: 1px solid #32445e;
+      box-shadow: 0 3px 0 #080c12, inset 0 1px 0 rgba(255,255,255,0.08);
+      transition: transform 0.06s ease, border-color 0.15s ease;
+      user-select: none;
+    }
+    .hmi-key:hover { border-color: #00e5ff; color: #00e5ff; }
+    .hmi-key:active { transform: translateY(2px); box-shadow: 0 1px 0 #080c12; }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .animate-shake { animation: shake 0.35s ease-in-out; }
+
+    @keyframes alarmFlash {
+      0%, 100% { background-color: rgba(130, 10, 24, 0.93); }
+      50% { background-color: rgba(200, 16, 36, 0.96); }
+    }
+    .lockout-bg { animation: alarmFlash 0.85s infinite; }
+
+    .timer-dial {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 10px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid #475569;
+    }
+    .timer-dial::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #ffb300;
+      border: 2px solid #090f17;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP HUD -->
+  <header class="sticky top-0 z-30 bg-[#070b11]/95 backdrop-blur border-b border-rose-500/35 px-4 py-2.5">
+    <div class="max-w-[1460px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div id="sysDot" class="w-3 h-3 rounded-full bg-rose-500 animate-pulse shadow-[0_0_10px_#ff3d57]"></div>
+        <div>
+          <div class="font-tech text-sm sm:text-base font-bold tracking-wider text-rose-400">
+            LIVELLO 3 // BOSS FINALE: CONTROLLO GLOBALE TORRE
+          </div>
+          <div class="text-[11px] text-slate-400">
+            TERMINALE DI SICUREZZA • <span id="hudOperator" class="text-amber-300 font-semibold">IN ATTESA</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="hudActiveBar" class="hidden flex flex-wrap items-center gap-2 sm:gap-3">
+        <div class="px-3 py-1.5 rounded bg-slate-900 border border-slate-700 text-xs">
+          TAVOLA <span id="hudBoard" class="font-tech text-cyan-300 font-bold">1/4</span>
+        </div>
+        <div class="px-3 py-1.5 rounded bg-slate-900 border border-slate-700 text-xs">
+          INDIZI: <span id="hudTokens" class="font-tech text-amber-300 font-bold">4</span>
+        </div>
+        <div class="px-3 py-1.5 rounded bg-slate-900 border border-slate-700 text-xs">
+          ERRORI: <span id="hudErrors" class="font-tech text-red-400 font-bold">0</span>
+        </div>
+        <div id="hudTimerBox" class="px-3.5 py-1.5 rounded bg-slate-950 border border-rose-500/50 text-sm font-tech font-bold text-rose-300">
+          ⏱ <span id="hudTimer">60:00</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btnMute" type="button" title="Attiva/Disattiva Audio"
+          class="px-2.5 py-1.5 rounded bg-slate-900 border border-slate-700 hover:border-cyan-400 text-xs">
+          <span id="muteIcon">🔊</span>
+        </button>
+        <button id="btnReset" type="button"
+          class="hidden px-3 py-1.5 rounded bg-red-950/70 border border-red-500/50 hover:bg-red-900 text-red-200 text-xs font-bold">
+          RESET ↺
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-[1460px] w-full mx-auto p-3 sm:p-5 flex flex-col justify-center">
+
+    <!-- START SCREEN -->
+    <section id="screenStart" class="max-w-3xl mx-auto w-full hmi-panel rounded-2xl p-6 sm:p-8 border border-rose-500/40">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/15 border border-rose-400/40 text-rose-300 text-xs font-bold mb-4">
+        ⚡ PROGETTO TORRE — LIVELLO 3 (BOSS FINALE)
+      </div>
+      <h1 class="font-tech text-2xl sm:text-4xl font-extrabold text-white tracking-wide mb-3">
+        SICUREZZA, PLC &amp; RIARMO GENERALE
+      </h1>
+      <p class="text-slate-300 text-sm leading-relaxed mb-6">
+        Ultimo settore della Torre! Per mettere definitivamente online l'intero impianto dovrai superare 4 quadri critici:
+        <span class="text-cyan-300 font-semibold">Protezione Termica &amp; Fungo (Tav. 7)</span>,
+        <span class="text-cyan-300 font-semibold">Pompe Man/Aut (Tav. 10)</span>,
+        <span class="text-cyan-300 font-semibold">Ingressi/Uscite PLC (Tav. 11)</span> e
+        <span class="text-rose-300 font-semibold">Quadro Generale d'Emergenza (Tav. 12)</span>.
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6 text-xs">
+        <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-700/80">
+          <div class="text-amber-400 font-bold mb-1">💡 GLOSSARIO DIDATTICO</div>
+          <div class="text-slate-300">Clicca sulle parole evidenziate con <strong class="text-amber-300">💡</strong> per aprire la scheda tecnica del simbolo o componente.</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-700/80">
+          <div class="text-emerald-400 font-bold mb-1">🏆 CLASSIFICA LIVE LIM</div>
+          <div class="text-slate-300">Al completamento il tuo punteggio verrà registrato nella classifica finale del Livello 3 e nella classifica Generale!</div>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
+        <div class="flex-1">
+          <label for="inputOperator" class="block text-xs text-slate-400 uppercase mb-1">Nome e Cognome Operatore</label>
+          <input id="inputOperator" type="text" maxlength="28" value="OPERATORE-01" placeholder="Es. Luca Bianchi - 4B"
+            class="w-full px-3.5 py-3 rounded-lg bg-black/75 border border-slate-600 focus:border-cyan-400 focus:outline-none text-cyan-300 font-bold" />
+        </div>
+        <button id="btnStart" type="button"
+          class="px-6 py-3 rounded-lg bg-rose-500 hover:bg-rose-400 text-slate-950 font-extrabold uppercase tracking-wider shadow-[0_0_20px_rgba(255,61,87,0.35)] transition">
+          AVVIA BOSS FINALE (60:00) ▶
+        </button>
+      </div>
+    </section>
+
+    <!-- GAMEPLAY SCREEN -->
+    <section id="screenGame" class="hidden grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+
+      <!-- LEFT: CAD VIEWPORT (7 cols) -->
+      <div id="cadPanelContainer" class="xl:col-span-7 hmi-panel rounded-2xl p-3 sm:p-4 flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <div>
+            <span class="text-[10px] uppercase tracking-widest text-rose-400 font-bold">Schema Elettrico / PLC di Riferimento</span>
+            <h2 id="boardTitle" class="font-tech text-sm sm:text-base text-white font-bold">TAVOLA 7</h2>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button id="btnZoomOut" type="button" class="px-2.5 py-1 rounded bg-slate-800 border border-slate-600 hover:border-cyan-400 text-xs font-bold">-</button>
+            <span id="zoomLbl" class="text-xs font-tech text-amber-300 w-11 text-center">100%</span>
+            <button id="btnZoomIn" type="button" class="px-2.5 py-1 rounded bg-slate-800 border border-slate-600 hover:border-cyan-400 text-xs font-bold">+</button>
+            <button id="btnZoomReset" type="button" class="px-2.5 py-1 rounded bg-slate-800 border border-slate-600 hover:border-cyan-400 text-xs">1:1</button>
+            <button id="btnFsOpen" type="button" class="px-2.5 py-1 rounded bg-cyan-950 border border-cyan-500/60 hover:bg-cyan-900 text-cyan-200 text-xs font-bold">⛶ ESPANDI</button>
+          </div>
+        </div>
+
+        <div id="probeBanner" class="hidden mb-2.5 px-3 py-2 rounded-lg bg-rose-500/20 border border-rose-400 text-rose-200 text-xs font-bold flex items-center gap-2">
+          <span class="animate-ping w-2 h-2 rounded-full bg-rose-400"></span>
+          MODALITÀ SONDA TESTER ATTIVA: clicca direttamente sul componente nello schema CAD!
+        </div>
+
+        <div class="cad-viewport rounded-xl border-2 border-slate-600 h-[430px] sm:h-[520px] relative">
+          <div id="cadWrapperMain" class="cad-svg-wrapper p-2"></div>
+        </div>
+
+        <div class="mt-2.5 flex items-center justify-between text-[11px] text-slate-400">
+          <span>💡 Passa il cursore sullo schema in modalità Sonda per testare i componenti.</span>
+          <span id="boardProgressTxt" class="text-cyan-400 font-semibold">Fase 1/4</span>
+        </div>
+      </div>
+
+      <!-- RIGHT: DIAGNOSTIC & HMI CONSOLE (5 cols) -->
+      <div class="xl:col-span-5 flex flex-col gap-3.5">
+
+        <!-- TOWER SYNOPTIC -->
+        <div class="hmi-panel rounded-2xl p-3.5">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-bold tracking-wider text-slate-300">STATO SOTTOSISTEMI BOSS FINALE</span>
+            <span id="towerStatusText" class="text-[11px] font-tech text-rose-400">0 / 4 SBLOCCATI</span>
+          </div>
+          <div class="grid grid-cols-4 gap-2 text-center text-[10px]">
+            <div id="syn1" class="p-2 rounded-lg border border-slate-700 bg-slate-900/80"><div class="font-bold text-cyan-300">TAV. 7</div><div class="text-slate-400 mt-0.5">Termico</div></div>
+            <div id="syn2" class="p-2 rounded-lg border border-slate-700 bg-slate-900/80"><div class="font-bold text-cyan-300">TAV. 10</div><div class="text-slate-400 mt-0.5">Pompa</div></div>
+            <div id="syn3" class="p-2 rounded-lg border border-slate-700 bg-slate-900/80"><div class="font-bold text-cyan-300">TAV. 11</div><div class="text-slate-400 mt-0.5">PLC I/O</div></div>
+            <div id="syn4" class="p-2 rounded-lg border border-slate-700 bg-slate-900/80"><div class="font-bold text-rose-300">TAV. 12</div><div class="text-slate-400 mt-0.5">Gen. EMG</div></div>
+          </div>
+        </div>
+
+        <!-- CHALLENGE CONSOLE -->
+        <div id="consoleCard" class="hmi-panel rounded-2xl p-4 flex flex-col">
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <span id="chTypeBadge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300">STEP</span>
+            <span class="text-[11px] text-slate-400 font-semibold">Errori consecutivi: <strong id="consecErrLbl" class="text-emerald-400">0/3</strong></span>
+          </div>
+
+          <p id="chPrompt" class="text-xs sm:text-[13px] text-slate-100 leading-relaxed bg-black/50 border border-slate-800 rounded-lg p-2.5 mb-2.5"></p>
+
+          <div id="hintBox" class="hidden mb-2.5 bg-sky-950/70 border border-sky-400/60 rounded-lg p-2 text-xs text-sky-200">
+            <strong class="text-sky-400 text-[10px] block">📡 INDIZIO TECNICO:</strong>
+            <span id="hintText"></span>
+          </div>
+
+          <div id="toolArea" class="mb-2.5"></div>
+
+          <div id="feedbackBox" class="min-h-[34px] flex items-center text-xs font-bold px-2.5 py-1.5 rounded bg-slate-950/70 border border-slate-800 text-slate-400 mb-2.5">
+            Pronto per la diagnosi.
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+            <button id="btnHint" type="button" class="px-3 py-1.5 rounded-lg bg-amber-500/15 border border-amber-400/50 hover:bg-amber-500/25 text-amber-300 text-xs font-bold disabled:opacity-35">
+              💡 INDIZIO (-2m)
+            </button>
+            <div class="text-[11px] text-slate-400">Step <strong id="stepCounter" class="text-white">1/16</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FINAL REPORT SCREEN -->
+    <section id="screenReport" class="hidden max-w-2xl mx-auto w-full hmi-panel rounded-2xl p-6 sm:p-8 border-2 border-emerald-500/60">
+      <div class="flex items-center justify-between flex-wrap gap-4 mb-5">
+        <div>
+          <span class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400 text-emerald-300 text-xs font-bold">🏆 MISSIONE TORRE COMPLETATA AL 100%</span>
+          <h2 class="font-tech text-2xl sm:text-3xl text-emerald-400 mt-2">BOSS FINALE SUPERATO!</h2>
+        </div>
+        <div class="text-center px-5 py-2.5 rounded-xl bg-slate-950 border border-amber-400/50">
+          <div class="text-[10px] text-slate-400">RANGO</div>
+          <div id="repRank" class="font-tech text-4xl font-extrabold text-amber-300">S</div>
+          <div id="repRankTitle" class="text-[11px] text-amber-200 font-bold">Ingegnere Capo</div>
+        </div>
+      </div>
+
+      <div class="bg-slate-950/90 border border-slate-700 rounded-xl p-4 mb-4 grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
+        <div><div class="text-[10px] text-slate-500">OPERATORE</div><div id="repOperator" class="font-bold text-amber-300">—</div></div>
+        <div><div class="text-[10px] text-slate-500">TEMPO IMPIEGATO</div><div id="repUsed" class="font-tech text-emerald-400">—</div></div>
+        <div><div class="text-[10px] text-slate-500">TEMPO RESIDUO</div><div id="repRem" class="font-tech text-cyan-300">—</div></div>
+        <div><div class="text-[10px] text-slate-500">ERRORI TOTALI</div><div id="repErr" class="font-tech text-red-400">0</div></div>
+        <div><div class="text-[10px] text-slate-500">INDIZI USATI</div><div id="repHints" class="font-tech text-amber-300">0/4</div></div>
+        <div><div class="text-[10px] text-slate-500">STATO TORRE</div><div class="font-bold text-emerald-400">100% ONLINE ✔</div></div>
+      </div>
+
+      <div id="leaderboardStatusBox" class="mb-4 px-4 py-3 rounded-xl bg-slate-900/90 border border-slate-700 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span id="leaderboardStatusText" class="font-bold text-cyan-300">⏳ Invio punteggio alla classifica...</span>
+        <button id="btnRetrySubmit" type="button" class="hidden px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-[11px] uppercase">🔄 Riprova</button>
+      </div>
+
+      <div id="copyMsg" class="min-h-[20px] text-xs font-bold text-emerald-400 mb-3"></div>
+      <div class="flex flex-wrap gap-3">
+        <button id="btnCopy" type="button" class="px-5 py-3 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs uppercase">📋 COPIA REPORT</button>
+        <button id="btnRestart" type="button" class="px-5 py-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs uppercase">NUOVO TURNO ↻</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- FULLSCREEN CAD MODAL -->
+  <div id="modalFs" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex flex-col p-3 sm:p-5">
+    <div class="flex items-center justify-between gap-2 mb-2 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2">
+      <div id="fsTitle" class="font-tech text-sm sm:text-base text-cyan-400">SCHEMA CAD — SCHERMO INTERO</div>
+      <div class="flex items-center gap-1.5">
+        <button id="btnFsOut" type="button" class="px-2.5 py-1 rounded bg-slate-800 border border-slate-600 text-xs font-bold">-</button>
+        <span id="fsZoomLbl" class="text-xs font-tech text-amber-300 w-11 text-center">115%</span>
+        <button id="btnFsIn" type="button" class="px-2.5 py-1 rounded bg-slate-800 border border-slate-600 text-xs font-bold">+</button>
+        <button id="btnFsClose" type="button" class="px-3 py-1 rounded bg-red-600 hover:bg-red-500 text-xs font-extrabold text-white">✕ CHIUDI</button>
+      </div>
+    </div>
+    <div class="cad-viewport flex-1 rounded-xl border-2 border-slate-600">
+      <div id="cadWrapperFs" class="cad-svg-wrapper p-3"></div>
+    </div>
+  </div>
+
+  <!-- SUBSYSTEM COMPLETE MODAL -->
+  <div id="modalSubsystem" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="max-w-md w-full hmi-panel rounded-2xl p-6 border-2 border-emerald-400 text-center">
+      <div class="text-3xl mb-2">✅</div>
+      <h3 id="subModalTitle" class="font-tech text-xl text-emerald-400 mb-2">SETTORE SBLOCCATO!</h3>
+      <p id="subModalDesc" class="text-xs text-slate-300 mb-5"></p>
+      <button id="btnNextSubsystem" type="button" class="w-full py-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs uppercase tracking-wider">PROSEGUI ▶</button>
+    </div>
+  </div>
+
+  <!-- 45s SECURITY LOCKOUT OVERLAY -->
+  <div id="overlayLockout" class="hidden fixed inset-0 z-50 lockout-bg backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="max-w-md w-full bg-black/85 border-2 border-red-500 rounded-2xl p-6 text-center">
+      <div class="text-4xl mb-2">🚨</div>
+      <h3 class="font-tech text-2xl font-extrabold text-red-400 mb-1">BLOCCO SICUREZZA</h3>
+      <p class="text-xs text-red-200 mb-4">3 errori consecutivi sul quadro generale. Intervento protezione.</p>
+      <div id="lockoutTimer" class="font-tech text-5xl text-white">45s</div>
+    </div>
+  </div>
+
+  <!-- TIMEOUT MODAL -->
+  <div id="modalTimeout" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
+    <div class="max-w-md w-full hmi-panel rounded-2xl p-6 border-2 border-red-500 text-center">
+      <h3 class="font-tech text-2xl text-red-400 mb-2">TEMPO SCADUTO (00:00)</h3>
+      <p class="text-xs text-slate-300 mb-4">Puoi completare in <strong>Modalità Recupero Emergenza</strong> (Rango max C) oppure ricominciare.</p>
+      <div class="flex justify-center gap-2">
+        <button id="btnEmerg" type="button" class="px-4 py-2 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-xs">RECUPERO EMERGENZA ▶</button>
+        <button id="btnTimeoutReset" type="button" class="px-4 py-2 rounded-lg bg-slate-800 border border-slate-600 text-xs font-bold">RICOMINCIA</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESET CONFIRM MODAL -->
+  <div id="modalReset" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+    <div class="max-w-sm w-full hmi-panel rounded-xl p-5 border border-red-500/60">
+      <h3 class="font-tech text-lg text-amber-400 mb-2">CONFERMA RESET</h3>
+      <p class="text-xs text-slate-300 mb-4">Vuoi interrompere il turno in corso e tornare alla schermata iniziale?</p>
+      <div class="flex justify-end gap-2">
+        <button id="btnResetNo" type="button" class="px-3.5 py-2 rounded bg-slate-800 text-xs font-bold">ANNULLA</button>
+        <button id="btnResetYes" type="button" class="px-3.5 py-2 rounded bg-red-600 text-xs font-bold text-white">CONFERMA</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GLOSSARY DIDATTICO MODAL -->
+  <div id="modalGlossary" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="max-w-lg w-full hmi-panel rounded-2xl p-5 border-2 border-amber-400/70 shadow-[0_0_30px_rgba(251,191,36,0.2)]">
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div>
+          <div class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">💡 SCHEDA DIDATTICA ELETTROTECNICA</div>
+          <h3 id="glossaryTitle" class="font-tech text-lg text-cyan-300 mt-0.5"></h3>
+        </div>
+        <button id="btnGlossaryClose" type="button" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200">✕</button>
+      </div>
+      <div id="glossaryBody" class="text-xs sm:text-[13px] text-slate-200 leading-relaxed space-y-2"></div>
+      <div id="glossarySymbol" class="mt-3 p-2.5 rounded-lg bg-slate-950/90 border border-slate-700 text-[11px] text-amber-200 font-mono"></div>
+      <div class="mt-4 flex justify-end">
+        <button id="btnGlossaryOk" type="button" class="px-4 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs uppercase">HO CAPITO ✔</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================
+         1. HIGH-CONTRAST CAD SVG SCHEMATICS (TAVOLE 7, 10, 11, 12)
+         ========================================================= */
+      const SCHEMATICS = {
+        7: `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 540" class="w-full h-auto block select-none" style="font-family:'JetBrains Mono',monospace;">
+          <rect x="6" y="6" width="1048" height="528" fill="#fff" stroke="#1e293b" stroke-width="2"/>
+          <rect x="6" y="498" width="1048" height="36" fill="#f1f5f9" stroke="#1e293b" stroke-width="1.5"/>
+          <text x="530" y="521" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">TAVOLA 7 — PROTEZIONE TERMICA (F2) &amp; ARRESTO D'EMERGENZA (S0)</text>
+          <text x="175" y="34" text-anchor="middle" font-size="13" font-weight="800">CIRCUITO DI POTENZA</text>
+          <text x="690" y="34" text-anchor="middle" font-size="13" font-weight="800">COMANDO &amp; SICUREZZE (24V)</text>
+
+          <!-- Power -->
+          <text x="45" y="84" font-size="11" font-weight="700" fill="#78350f">L1</text><line x1="70" y1="80" x2="275" y2="80" stroke="#92400e" stroke-width="3"/>
+          <text x="45" y="106" font-size="11" font-weight="700">L2</text><line x1="70" y1="102" x2="275" y2="102" stroke="#0f172a" stroke-width="3"/>
+          <text x="45" y="128" font-size="11" font-weight="700" fill="#475569">L3</text><line x1="70" y1="124" x2="275" y2="124" stroke="#64748b" stroke-width="3"/>
+
+          <line x1="125" y1="80" x2="125" y2="165" stroke="#92400e" stroke-width="2.4"/>
+          <line x1="175" y1="102" x2="175" y2="165" stroke="#0f172a" stroke-width="2.4"/>
+          <line x1="225" y1="124" x2="225" y2="165" stroke="#64748b" stroke-width="2.4"/>
+          <text x="82" y="192" font-size="13" font-weight="800">Q1</text>
+          <line x1="125" y1="205" x2="115" y2="168" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="175" y1="205" x2="165" y2="168" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="225" y1="205" x2="215" y2="168" stroke="#0f172a" stroke-width="2.5"/>
+
+          <line x1="125" y1="205" x2="125" y2="260" stroke="#92400e" stroke-width="2.2"/>
+          <line x1="175" y1="205" x2="175" y2="260" stroke="#0f172a" stroke-width="2.2"/>
+          <line x1="225" y1="205" x2="225" y2="260" stroke="#64748b" stroke-width="2.2"/>
+          <text x="76" y="286" font-size="13" font-weight="800">KM1</text>
+          <line x1="125" y1="298" x2="115" y2="264" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="175" y1="298" x2="165" y2="264" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="225" y1="298" x2="215" y2="264" stroke="#0f172a" stroke-width="2.5"/>
+
+          <line x1="125" y1="298" x2="125" y2="335" stroke="#0f172a" stroke-width="2.2"/>
+          <line x1="175" y1="298" x2="175" y2="335" stroke="#0f172a" stroke-width="2.2"/>
+          <line x1="225" y1="298" x2="225" y2="335" stroke="#0f172a" stroke-width="2.2"/>
+          <!-- Thermal Relay F2 on Power -->
+          <rect x="108" y="335" width="134" height="36" rx="4" fill="#fef2f2" stroke="#dc2626" stroke-width="2.2"/>
+          <text x="175" y="358" text-anchor="middle" font-size="13" font-weight="800" fill="#dc2626">F2 (TERMICO)</text>
+
+          <line x1="125" y1="371" x2="125" y2="412" stroke="#0f172a" stroke-width="2.2"/>
+          <line x1="175" y1="371" x2="175" y2="412" stroke="#0f172a" stroke-width="2.2"/>
+          <line x1="225" y1="371" x2="225" y2="412" stroke="#0f172a" stroke-width="2.2"/>
+          <circle cx="175" cy="442" r="28" fill="#f8fafc" stroke="#0f172a" stroke-width="2.5"/>
+          <text x="175" y="440" text-anchor="middle" font-size="16" font-weight="800">M1</text>
+          <text x="175" y="456" text-anchor="middle" font-size="11" font-weight="700">3~</text>
+
+          <!-- Control Rails -->
+          <text x="345" y="84" font-size="13" font-weight="800" fill="#dc2626">24V</text>
+          <line x1="382" y1="80" x2="1000" y2="80" stroke="#dc2626" stroke-width="3.5"/>
+          <text x="350" y="465" font-size="13" font-weight="800" fill="#2563eb">0V</text>
+          <line x1="382" y1="460" x2="1000" y2="460" stroke="#2563eb" stroke-width="3.5"/>
+
+          <text x="470" y="64" text-anchor="middle" font-size="12" font-weight="800">RAMO 1 (MARCIA)</text>
+          <text x="660" y="64" text-anchor="middle" font-size="12" font-weight="800">RAMO 2 (RIT.)</text>
+          <text x="860" y="64" text-anchor="middle" font-size="12" font-weight="800" fill="#dc2626">RAMO 3 (ALLARME)</text>
+
+          <!-- Ramo 1: S0 (11-12) -> F2 (95-96) -> S1 (1-2) -> S2 (3-4) -> KM1 -->
+          <circle cx="470" cy="80" r="4" fill="#dc2626"/><line x1="470" y1="80" x2="470" y2="105" stroke="#dc2626" stroke-width="2.5"/>
+          <text x="410" y="128" font-size="12" font-weight="800" fill="#dc2626">S0 (EMG)</text><text x="478" y="106" font-size="10" font-weight="700">11</text><text x="478" y="148" font-size="10" font-weight="700">12</text>
+          <line x1="470" y1="105" x2="482" y2="105" stroke="#dc2626" stroke-width="2.5"/><line x1="470" y1="142" x2="480" y2="103" stroke="#dc2626" stroke-width="2.5"/>
+          <line x1="470" y1="142" x2="470" y2="165" stroke="#dc2626" stroke-width="2.5"/>
+
+          <text x="405" y="188" font-size="12" font-weight="800" fill="#b45309">F2 (NC)</text><text x="478" y="166" font-size="10" font-weight="700">95</text><text x="478" y="208" font-size="10" font-weight="700">96</text>
+          <line x1="470" y1="165" x2="482" y2="165" stroke="#b45309" stroke-width="2.5"/><line x1="470" y1="202" x2="480" y2="163" stroke="#b45309" stroke-width="2.5"/>
+          <line x1="470" y1="202" x2="470" y2="225" stroke="#dc2626" stroke-width="2.5"/>
+
+          <text x="415" y="246" font-size="12" font-weight="800">S1</text><text x="478" y="226" font-size="10" font-weight="700">1</text><text x="478" y="266" font-size="10" font-weight="700">2</text>
+          <line x1="470" y1="225" x2="480" y2="225" stroke="#0f172a" stroke-width="2.4"/><line x1="470" y1="260" x2="479" y2="223" stroke="#0f172a" stroke-width="2.4"/>
+          <line x1="470" y1="260" x2="470" y2="295" stroke="#dc2626" stroke-width="2.4"/>
+          <circle cx="470" cy="278" r="4" fill="#dc2626"/><line x1="470" y1="278" x2="660" y2="278" stroke="#dc2626" stroke-width="2.4"/>
+
+          <text x="415" y="318" font-size="12" font-weight="800">S2</text><text x="478" y="296" font-size="10" font-weight="700">3</text><text x="478" y="338" font-size="10" font-weight="700">4</text>
+          <line x1="470" y1="330" x2="458" y2="295" stroke="#0f172a" stroke-width="2.4"/>
+          <line x1="470" y1="330" x2="470" y2="388" stroke="#0f172a" stroke-width="2.2"/>
+          <circle cx="470" cy="358" r="3.5" fill="#0f172a"/><line x1="470" y1="358" x2="660" y2="358" stroke="#0f172a" stroke-width="2.2"/>
+
+          <rect x="444" y="388" width="52" height="28" fill="#fff" stroke="#0f172a" stroke-width="2.2"/>
+          <text x="470" y="407" text-anchor="middle" font-size="12" font-weight="800">KM1</text>
+          <line x1="470" y1="416" x2="470" y2="460" stroke="#2563eb" stroke-width="2.5"/>
+
+          <!-- Ramo 2: KM1 13-14 -->
+          <line x1="660" y1="278" x2="660" y2="295" stroke="#dc2626" stroke-width="2.4"/>
+          <text x="615" y="318" font-size="12" font-weight="800">KM1</text><text x="668" y="296" font-size="10" font-weight="700">13</text><text x="668" y="338" font-size="10" font-weight="700">14</text>
+          <line x1="660" y1="330" x2="648" y2="295" stroke="#0f172a" stroke-width="2.4"/>
+          <line x1="660" y1="330" x2="660" y2="358" stroke="#0f172a" stroke-width="2.2"/>
+
+          <!-- Ramo 3: F2 (97-98) -> H3 -->
+          <circle cx="860" cy="80" r="4" fill="#dc2626"/><line x1="860" y1="80" x2="860" y2="225" stroke="#dc2626" stroke-width="2.4"/>
+          <text x="800" y="246" font-size="12" font-weight="800" fill="#dc2626">F2 (NA)</text><text x="868" y="226" font-size="10" font-weight="700">97</text><text x="868" y="268" font-size="10" font-weight="700">98</text>
+          <line x1="860" y1="260" x2="848" y2="225" stroke="#0f172a" stroke-width="2.4"/>
+          <line x1="860" y1="260" x2="860" y2="380" stroke="#0f172a" stroke-width="2.2"/>
+          <circle cx="860" cy="396" r="16" fill="#fee2e2" stroke="#dc2626" stroke-width="2.2"/>
+          <line x1="849" y1="385" x2="871" y2="407" stroke="#dc2626" stroke-width="2"/><line x1="871" y1="385" x2="849" y2="407" stroke="#dc2626" stroke-width="2"/>
+          <text x="884" y="401" font-size="12" font-weight="800" fill="#dc2626">H3 (SOVRAC.)</text>
+          <line x1="860" y1="412" x2="860" y2="460" stroke="#2563eb" stroke-width="2.5"/>
+
+          <!-- Hitboxes -->
+          <rect class="cad-hitbox" data-probe="S0" x="405" y="100" width="90" height="46" rx="4"/>
+          <rect class="cad-hitbox" data-probe="F2_NC" x="400" y="160" width="95" height="46" rx="4"/>
+          <rect class="cad-hitbox" data-probe="F2_NA" x="795" y="220" width="95" height="46" rx="4"/>
+          <rect class="cad-hitbox" data-probe="KM1_coil" x="440" y="384" width="60" height="36" rx="4"/>
+          <rect class="cad-hitbox" data-probe="H3" x="838" y="376" width="120" height="40" rx="4"/>
+        </svg>`,
+
+        10: `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 540" class="w-full h-auto block select-none" style="font-family:'JetBrains Mono',monospace;">
+          <rect x="6" y="6" width="1068" height="528" fill="#fff" stroke="#1e293b" stroke-width="2"/>
+          <rect x="6" y="498" width="1068" height="36" fill="#f1f5f9" stroke="#1e293b" stroke-width="1.5"/>
+          <text x="540" y="521" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">TAVOLA 10 — STAZIONE POMPAGGIO MAN/AUT CON LIVELLO (SL1) &amp; PRESSOSTATO (SP1)</text>
+
+          <!-- Control Rails -->
+          <text x="45" y="84" font-size="13" font-weight="800" fill="#dc2626">24V</text>
+          <line x1="82" y1="80" x2="1030" y2="80" stroke="#dc2626" stroke-width="3.5"/>
+          <text x="50" y="465" font-size="13" font-weight="800" fill="#2563eb">0V</text>
+          <line x1="82" y1="460" x2="1030" y2="460" stroke="#2563eb" stroke-width="3.5"/>
+
+          <text x="190" y="64" text-anchor="middle" font-size="12" font-weight="800">RAMO 1 (MANUALE)</text>
+          <text x="450" y="64" text-anchor="middle" font-size="12" font-weight="800" fill="#0284c7">RAMO 2 (AUTOMATICO)</text>
+          <text x="710" y="64" text-anchor="middle" font-size="12" font-weight="800" fill="#15803d">RAMO 3 (POMPA ON)</text>
+          <text x="930" y="64" text-anchor="middle" font-size="12" font-weight="800" fill="#dc2626">RAMO 4 (SECCO)</text>
+
+          <!-- Ramo 1: SA1 MAN -> S2 -> KM1 -->
+          <circle cx="190" cy="80" r="4" fill="#dc2626"/><line x1="190" y1="80" x2="190" y2="120" stroke="#dc2626" stroke-width="2.4"/>
+          <text x="115" y="142" font-size="11" font-weight="800">SA1 (MAN)</text><line x1="190" y1="155" x2="178" y2="120" stroke="#0f172a" stroke-width="2.4"/>
+          <line x1="190" y1="155" x2="190" y2="215" stroke="#0f172a" stroke-width="2.2"/>
+          <text x="140" y="236" font-size="12" font-weight="800">S2</text><line x1="190" y1="250" x2="178" y2="215" stroke="#0f172a" stroke-width="2.4"/>
+          <line x1="190" y1="250" x2="190" y2="380" stroke="#0f172a" stroke-width="2.2"/>
+          <line x1="190" y1="340" x2="450" y2="340" stroke="#0f172a" stroke-width="2.2"/>
+          <circle cx="190" cy="340" r="3.5" fill="#0f172a"/>
+          <rect x="164" y="380" width="52" height="28" fill="#fff" stroke="#0f172a" stroke-width="2.2"/>
+          <text x="190" y="399" text-anchor="middle" font-size="12" font-weight="800">KM1</text>
+          <line x1="190" y1="408" x2="190" y2="460" stroke="#2563eb" stroke-width="2.5"/>
+
+          <!-- Ramo 2: SA1 AUT -> SL1 (NA 13-14) -> SP1 (NC 21-22) -->
+          <circle cx="450" cy="80" r="4" fill="#dc2626"/><line x1="450" y1="80" x2="450" y2="120" stroke="#dc2626" stroke-width="2.4"/>
+          <text x="372" y="142" font-size="11" font-weight="800" fill="#0284c7">SA1 (AUT)</text><line x1="450" y1="155" x2="438" y2="120" stroke="#0f172a" stroke-width="2.4"/>
+          <line x1="450" y1="155" x2="450" y2="195" stroke="#0f172a" stroke-width="2.2"/>
+
+          <text x="375" y="218" font-size="12" font-weight="800">SL1 (LIV.)</text><text x="458" y="198" font-size="10" font-weight="700">13</text><text x="458" y="238" font-size="10" font-weight="700">14</text>
+          <line x1="450" y1="230" x2="438" y2="195" stroke="#0f172a" stroke-width="2.4"/>
+          <line x1="450" y1="230" x2="450" y2="270" stroke="#0f172a" stroke-width="2.2"/>
+
+          <text x="370" y="294" font-size="12" font-weight="800" fill="#b45309">SP1 (MAX P)</text><text x="458" y="274" font-size="10" font-weight="700">21</text><text x="458" y="314" font-size="10" font-weight="700">22</text>
+          <line x1="450" y1="270" x2="462" y2="270" stroke="#b45309" stroke-width="2.4"/><line x1="450" y1="306" x2="460" y2="268" stroke="#b45309" stroke-width="2.4"/>
+          <line x1="450" y1="306" x2="450" y2="340" stroke="#0f172a" stroke-width="2.2"/>
+
+          <!-- Ramo 3: KM1 23-24 -> H1 -->
+          <circle cx="710" cy="80" r="4" fill="#dc2626"/><line x1="710" y1="80" x2="710" y2="215" stroke="#dc2626" stroke-width="2.4"/>
+          <text x="660" y="236" font-size="12" font-weight="800">KM1</text><text x="718" y="216" font-size="10" font-weight="700">23</text><text x="718" y="258" font-size="10" font-weight="700">24</text>
+          <line x1="710" y1="250" x2="698" y2="215" stroke="#0f172a" stroke-width="2.4"/>
+          <line x1="710" y1="250" x2="710" y2="375" stroke="#0f172a" stroke-width="2.2"/>
+          <circle cx="710" cy="390" r="15" fill="#dcfce7" stroke="#16a34a" stroke-width="2.2"/>
+          <text x="734" y="395" font-size="12" font-weight="800" fill="#15803d">H1 (ON)</text>
+          <line x1="710" y1="405" x2="710" y2="460" stroke="#2563eb" stroke-width="2.5"/>
+
+          <!-- Ramo 4: SL1 (21-22 NC) -> H2 -->
+          <circle cx="930" cy="80" r="4" fill="#dc2626"/><line x1="930" y1="80" x2="930" y2="215" stroke="#dc2626" stroke-width="2.4"/>
+          <text x="868" y="236" font-size="12" font-weight="800" fill="#dc2626">SL1 (NC)</text><text x="938" y="216" font-size="10" font-weight="700">21</text><text x="938" y="258" font-size="10" font-weight="700">22</text>
+          <line x1="930" y1="215" x2="942" y2="215" stroke="#dc2626" stroke-width="2.4"/><line x1="930" y1="250" x2="940" y2="213" stroke="#dc2626" stroke-width="2.4"/>
+          <line x1="930" y1="250" x2="930" y2="375" stroke="#0f172a" stroke-width="2.2"/>
+          <circle cx="930" cy="390" r="15" fill="#fee2e2" stroke="#dc2626" stroke-width="2.2"/>
+          <text x="954" y="395" font-size="12" font-weight="800" fill="#dc2626">H2 (SECCO)</text>
+          <line x1="930" y1="405" x2="930" y2="460" stroke="#2563eb" stroke-width="2.5"/>
+
+          <!-- Hitboxes -->
+          <rect class="cad-hitbox" data-probe="SL1_NA" x="370" y="190" width="105" height="46" rx="4"/>
+          <rect class="cad-hitbox" data-probe="SP1" x="365" y="265" width="110" height="46" rx="4"/>
+          <rect class="cad-hitbox" data-probe="KM1" x="160" y="376" width="60" height="36" rx="4"/>
+          <rect class="cad-hitbox" data-probe="H2" x="910" y="372" width="110" height="38" rx="4"/>
+        </svg>`,
+
+        11: `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 540" class="w-full h-auto block select-none" style="font-family:'JetBrains Mono',monospace;">
+          <rect x="6" y="6" width="1068" height="528" fill="#fff" stroke="#1e293b" stroke-width="2"/>
+          <rect x="6" y="498" width="1068" height="36" fill="#f1f5f9" stroke="#1e293b" stroke-width="1.5"/>
+          <text x="540" y="521" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">TAVOLA 11 — CABLAGGIO INGRESSI / USCITE PLC (24V DC)</text>
+
+          <!-- +24V Input Bus -->
+          <text x="40" y="66" font-size="12" font-weight="800" fill="#dc2626">+24V DC</text>
+          <line x1="100" y1="62" x2="410" y2="62" stroke="#dc2626" stroke-width="3"/>
+
+          <!-- Inputs -->
+          <text x="130" y="96" font-size="11" font-weight="800">S2 (NA)</text>
+          <line x1="130" y1="62" x2="130" y2="115" stroke="#dc2626" stroke-width="2"/><line x1="130" y1="145" x2="118" y2="115" stroke="#0f172a" stroke-width="2.2"/>
+          <line x1="130" y1="145" x2="130" y2="180" stroke="#0f172a" stroke-width="2"/>
+
+          <text x="205" y="96" font-size="11" font-weight="800">S1 (NC)</text>
+          <line x1="210" y1="62" x2="210" y2="115" stroke="#dc2626" stroke-width="2"/><line x1="210" y1="115" x2="220" y2="115" stroke="#0f172a" stroke-width="2"/><line x1="210" y1="145" x2="218" y2="113" stroke="#0f172a" stroke-width="2.2"/>
+          <line x1="210" y1="145" x2="210" y2="180" stroke="#0f172a" stroke-width="2"/>
+
+          <text x="285" y="96" font-size="11" font-weight="800" fill="#dc2626">S0 (NC)</text>
+          <line x1="290" y1="62" x2="290" y2="115" stroke="#dc2626" stroke-width="2"/><line x1="290" y1="115" x2="300" y2="115" stroke="#dc2626" stroke-width="2"/><line x1="290" y1="145" x2="298" y2="113" stroke="#dc2626" stroke-width="2.2"/>
+          <line x1="290" y1="145" x2="290" y2="180" stroke="#0f172a" stroke-width="2"/>
+
+          <text x="365" y="96" font-size="11" font-weight="800">FC1 (NC)</text>
+          <line x1="370" y1="62" x2="370" y2="115" stroke="#dc2626" stroke-width="2"/><line x1="370" y1="115" x2="380" y2="115" stroke="#0f172a" stroke-width="2"/><line x1="370" y1="145" x2="378" y2="113" stroke="#0f172a" stroke-width="2.2"/>
+          <line x1="370" y1="145" x2="370" y2="180" stroke="#0f172a" stroke-width="2"/>
+
+          <!-- PLC Block -->
+          <rect x="85" y="180" width="350" height="170" rx="8" fill="#0f172a" stroke="#0284c7" stroke-width="3"/>
+          <rect x="105" y="188" width="50" height="22" rx="3" fill="#0284c7"/><text x="130" y="203" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">I0.0</text>
+          <rect x="185" y="188" width="50" height="22" rx="3" fill="#0284c7"/><text x="210" y="203" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">I0.1</text>
+          <rect x="265" y="188" width="50" height="22" rx="3" fill="#dc2626"/><text x="290" y="203" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">I0.2</text>
+          <rect x="345" y="188" width="50" height="22" rx="3" fill="#0284c7"/><text x="370" y="203" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">I0.3</text>
+
+          <text x="260" y="255" text-anchor="middle" font-size="15" font-weight="800" fill="#38bdf8">PLC CPU // LOGICA LADDER</text>
+          <text x="260" y="280" text-anchor="middle" font-size="11" font-weight="700" fill="#cbd5e1">Q0.0 = (I0.0 OR Q0.0) AND I0.1 AND I0.2 AND I0.3</text>
+
+          <rect x="165" y="320" width="60" height="22" rx="3" fill="#16a34a"/><text x="195" y="335" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">Q0.0</text>
+          <rect x="295" y="320" width="60" height="22" rx="3" fill="#eab308"/><text x="325" y="335" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">Q0.1</text>
+
+          <!-- Outputs -->
+          <line x1="195" y1="350" x2="195" y2="395" stroke="#16a34a" stroke-width="2.5"/>
+          <rect x="165" y="395" width="60" height="28" fill="#fff" stroke="#0f172a" stroke-width="2.2"/>
+          <text x="195" y="414" text-anchor="middle" font-size="12" font-weight="800">KM1</text>
+          <line x1="195" y1="423" x2="195" y2="465" stroke="#2563eb" stroke-width="2.5"/>
+
+          <line x1="325" y1="350" x2="325" y2="395" stroke="#eab308" stroke-width="2.5"/>
+          <circle cx="325" cy="409" r="14" fill="#fef9c3" stroke="#ca8a04" stroke-width="2"/>
+          <text x="358" y="414" font-size="11" font-weight="800">H1</text>
+          <line x1="325" y1="423" x2="325" y2="465" stroke="#2563eb" stroke-width="2.5"/>
+          <line x1="100" y1="465" x2="410" y2="465" stroke="#2563eb" stroke-width="3"/>
+          <text x="55" y="469" font-size="12" font-weight="800" fill="#2563eb">0V DC</text>
+
+          <!-- Ladder Diagram Right Side -->
+          <rect x="490" y="60" width="550" height="405" rx="6" fill="#f8fafc" stroke="#334155" stroke-width="2"/>
+          <text x="765" y="90" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">SCHEMA LADDER EQUIVALENTE (SEGMENTO 1)</text>
+          <line x1="530" y1="120" x2="530" y2="420" stroke="#0f172a" stroke-width="3"/>
+          <line x1="1000" y1="120" x2="1000" y2="420" stroke="#0f172a" stroke-width="3"/>
+          <line x1="530" y1="180" x2="1000" y2="180" stroke="#0f172a" stroke-width="2"/>
+          <rect x="570" y="165" width="46" height="30" fill="#fff" stroke="#0284c7" stroke-width="2"/><text x="593" y="184" text-anchor="middle" font-size="11" font-weight="800">I0.0</text>
+          <rect x="665" y="165" width="46" height="30" fill="#fff" stroke="#0f172a" stroke-width="2"/><text x="688" y="184" text-anchor="middle" font-size="11" font-weight="800">I0.1</text>
+          <rect x="755" y="165" width="46" height="30" fill="#fff" stroke="#dc2626" stroke-width="2"/><text x="778" y="184" text-anchor="middle" font-size="11" font-weight="800">I0.2</text>
+          <rect x="845" y="165" width="46" height="30" fill="#fff" stroke="#0f172a" stroke-width="2"/><text x="868" y="184" text-anchor="middle" font-size="11" font-weight="800">I0.3</text>
+          <circle cx="950" cy="180" r="18" fill="#dcfce7" stroke="#16a34a" stroke-width="2.5"/><text x="950" y="184" text-anchor="middle" font-size="11" font-weight="800">(Q0.0)</text>
+
+          <polyline points="550,180 550,250 640,250 640,180" fill="none" stroke="#0f172a" stroke-width="2"/>
+          <rect x="570" y="235" width="46" height="30" fill="#fff" stroke="#16a34a" stroke-width="2"/><text x="593" y="254" text-anchor="middle" font-size="11" font-weight="800">Q0.0</text>
+          <text x="765" y="340" text-anchor="middle" font-size="12" font-weight="700" fill="#475569">Scan Cycle: Lettura Ingressi → Elaborazione → Uscite</text>
+
+          <!-- Hitboxes -->
+          <rect class="cad-hitbox" data-probe="I02" x="260" y="184" width="60" height="30" rx="4"/>
+          <rect class="cad-hitbox" data-probe="Q00_KM1" x="155" y="316" width="80" height="114" rx="4"/>
+          <rect class="cad-hitbox" data-probe="Q01" x="290" y="316" width="75" height="114" rx="4"/>
+        </svg>`,
+
+        12: `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 550" class="w-full h-auto block select-none" style="font-family:'JetBrains Mono',monospace;">
+          <rect x="6" y="6" width="1068" height="538" fill="#fff" stroke="#1e293b" stroke-width="2"/>
+          <rect x="6" y="508" width="1068" height="36" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+          <text x="540" y="531" text-anchor="middle" font-size="14" font-weight="800" fill="#991b1b">TAVOLA 12 — BOSS FINALE: MODULO SICUREZZA GENERALE TORRE (KA_EMG)</text>
+
+          <text x="45" y="84" font-size="13" font-weight="800" fill="#dc2626">24V</text>
+          <line x1="82" y1="80" x2="1030" y2="80" stroke="#dc2626" stroke-width="3.5"/>
+          <text x="50" y="475" font-size="13" font-weight="800" fill="#2563eb">0V</text>
+          <line x1="82" y1="470" x2="1030" y2="470" stroke="#2563eb" stroke-width="3.5"/>
+
+          <text x="200" y="64" text-anchor="middle" font-size="12" font-weight="800">RAMO 1 (RIARMO EMG)</text>
+          <text x="470" y="64" text-anchor="middle" font-size="12" font-weight="800" fill="#15803d">RAMO 2 (LIV.1 MOTORE)</text>
+          <text x="710" y="64" text-anchor="middle" font-size="12" font-weight="800" fill="#0284c7">RAMO 3 (LIV.2 CABINA)</text>
+          <text x="935" y="64" text-anchor="middle" font-size="12" font-weight="800" fill="#dc2626">RAMO 4 (SIRENA)</text>
+
+          <!-- Ramo 1: S0_GEN -> S_RESET -> KA_EMG -->
+          <circle cx="170" cy="80" r="4" fill="#dc2626"/><line x1="170" y1="80" x2="170" y2="115" stroke="#dc2626" stroke-width="2.5"/>
+          <text x="92" y="138" font-size="12" font-weight="800" fill="#dc2626">S0_GEN</text><text x="178" y="116" font-size="10" font-weight="700">11</text><text x="178" y="156" font-size="10" font-weight="700">12</text>
+          <line x1="170" y1="115" x2="182" y2="115" stroke="#dc2626" stroke-width="2.5"/><line x1="170" y1="150" x2="180" y2="113" stroke="#dc2626" stroke-width="2.5"/>
+          <line x1="170" y1="150" x2="170" y2="215" stroke="#dc2626" stroke-width="2.4"/>
+          <circle cx="170" cy="182" r="4" fill="#dc2626"/><line x1="170" y1="182" x2="290" y2="182" stroke="#dc2626" stroke-width="2.2"/>
+
+          <text x="92" y="238" font-size="12" font-weight="800" fill="#0284c7">S_RESET</text><text x="178" y="218" font-size="10" font-weight="700">3</text><text x="178" y="256" font-size="10" font-weight="700">4</text>
+          <line x1="170" y1="250" x2="158" y2="215" stroke="#0f172a" stroke-width="2.4"/>
+          <line x1="170" y1="250" x2="170" y2="380" stroke="#0f172a" stroke-width="2.2"/>
+
+          <!-- Autohold KA_EMG 13-14 -->
+          <line x1="290" y1="182" x2="290" y2="215" stroke="#dc2626" stroke-width="2.2"/>
+          <text x="225" y="238" font-size="11" font-weight="800">KA_EMG</text><text x="298" y="218" font-size="10" font-weight="700">13</text><text x="298" y="256" font-size="10" font-weight="700">14</text>
+          <line x1="290" y1="250" x2="278" y2="215" stroke="#0f172a" stroke-width="2.2"/>
+          <polyline points="290,250 290,320 170,320" fill="none" stroke="#0f172a" stroke-width="2.2"/>
+
+          <rect x="135" y="380" width="70" height="30" fill="#fff" stroke="#dc2626" stroke-width="2.5"/>
+          <text x="170" y="400" text-anchor="middle" font-size="12" font-weight="800" fill="#dc2626">KA_EMG</text>
+          <line x1="170" y1="410" x2="170" y2="470" stroke="#2563eb" stroke-width="2.5"/>
+
+          <!-- Ramo 2: KA_EMG 23-24 -> K_L1 -->
+          <circle cx="470" cy="80" r="4" fill="#dc2626"/><line x1="470" y1="80" x2="470" y2="215" stroke="#dc2626" stroke-width="2.4"/>
+          <text x="405" y="238" font-size="11" font-weight="800">KA_EMG</text><text x="478" y="218" font-size="10" font-weight="700">23</text><text x="478" y="256" font-size="10" font-weight="700">24</text>
+          <line x1="470" y1="250" x2="458" y2="215" stroke="#0f172a" stroke-width="2.4"/>
+          <line x1="470" y1="250" x2="470" y2="380" stroke="#0f172a" stroke-width="2.2"/>
+          <rect x="440" y="380" width="60" height="30" fill="#dcfce7" stroke="#16a34a" stroke-width="2.2"/>
+          <text x="470" y="400" text-anchor="middle" font-size="12" font-weight="800" fill="#15803d">K_L1</text>
+          <line x1="470" y1="410" x2="470" y2="470" stroke="#2563eb" stroke-width="2.5"/>
+
+          <!-- Ramo 3: KA_EMG 33-34 -> K_L2 -->
+          <circle cx="710" cy="80" r="4" fill="#dc2626"/><line x1="710" y1="80" x2="710" y2="215" stroke="#dc2626" stroke-width="2.4"/>
+          <text x="645" y="238" font-size="11" font-weight="800">KA_EMG</text><text x="718" y="218" font-size="10" font-weight="700">33</text><text x="718" y="256" font-size="10" font-weight="700">34</text>
+          <line x1="710" y1="250" x2="698" y2="215" stroke="#0f172a" stroke-width="2.4"/>
+          <line x1="710" y1="250" x2="710" y2="380" stroke="#0f172a" stroke-width="2.2"/>
+          <rect x="680" y="380" width="60" height="30" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.2"/>
+          <text x="710" y="400" text-anchor="middle" font-size="12" font-weight="800" fill="#0284c7">K_L2</text>
+          <line x1="710" y1="410" x2="710" y2="470" stroke="#2563eb" stroke-width="2.5"/>
+
+          <!-- Ramo 4: KA_EMG 41-42 NC -> H_EMG -->
+          <circle cx="935" cy="80" r="4" fill="#dc2626"/><line x1="935" y1="80" x2="935" y2="215" stroke="#dc2626" stroke-width="2.4"/>
+          <text x="865" y="238" font-size="11" font-weight="800" fill="#dc2626">KA_EMG (NC)</text><text x="943" y="218" font-size="10" font-weight="700">41</text><text x="943" y="256" font-size="10" font-weight="700">42</text>
+          <line x1="935" y1="215" x2="947" y2="215" stroke="#dc2626" stroke-width="2.4"/><line x1="935" y1="250" x2="945" y2="213" stroke="#dc2626" stroke-width="2.4"/>
+          <line x1="935" y1="250" x2="935" y2="378" stroke="#0f172a" stroke-width="2.2"/>
+          <circle cx="935" cy="395" r="16" fill="#fee2e2" stroke="#dc2626" stroke-width="2.4"/>
+          <text x="960" y="400" font-size="12" font-weight="800" fill="#dc2626">H_EMG</text>
+          <line x1="935" y1="411" x2="935" y2="470" stroke="#2563eb" stroke-width="2.5"/>
+
+          <!-- Hitboxes -->
+          <rect class="cad-hitbox" data-probe="S0_GEN" x="90" y="110" width="105" height="46" rx="4"/>
+          <rect class="cad-hitbox" data-probe="S_RESET" x="90" y="210" width="105" height="46" rx="4"/>
+          <rect class="cad-hitbox" data-probe="KA_EMG_coil" x="130" y="375" width="80" height="40" rx="4"/>
+          <rect class="cad-hitbox" data-probe="H_EMG" x="912" y="375" width="105" height="42" rx="4"/>
+        </svg>`
+      };
+
+      /* =========================================================
+         2. 16 CHALLENGES (TAVOLE 7, 10, 11, 12) — NO-SPOILER HINTS
+         ========================================================= */
+      const CHALLENGES = [
+        // --- TAVOLA 7: Protezione Termica & Emergenza ---
+        {
+          tavola: 7, tavolaIdx: 1, title: 'TAVOLA 7 — PROTEZIONE TERMICA (F2) & EMERGENZA (S0)', type: 'code',
+          prompt: 'Inserisci il codice a 5 cifre formato dai morsetti NC del relè termico F2 sul ramo di marcia, seguiti dal numero del ramo della spia di sovraccarico H3.',
+          answer: '95963',
+          hint: 'Per norma IEC, i contatti ausiliari dei relè termici usano la serie 95-96 (NC) e 97-98 (NA). Individua poi la colonna numerata dove si trova la spia rossa di allarme.'
+        },
+        {
+          tavola: 7, tavolaIdx: 1, title: 'TAVOLA 7 — PROTEZIONE TERMICA (F2) & EMERGENZA (S0)', type: 'din',
+          prompt: 'Configura i 4 contatti di protezione su guida DIN (clicca per commutare NA / NC), poi premi ALIMENTA / TESTA CIRCUITO.',
+          modules: [
+            { id: 'S0',   label: 'S0 (Fungo EMG)', target: 'NC', init: 'NA' },
+            { id: 'F2NC', label: 'F2 Protez. Marcia', target: 'NC', init: 'NA' },
+            { id: 'F2NA', label: 'F2 Spia Allarme H3', target: 'NA', init: 'NC' },
+            { id: 'S2',   label: 'S2 (Marcia)', target: 'NA', init: 'NC' }
+          ],
+          hint: 'I dispositivi di sicurezza e protezione in serie al comando devono lasciare passare corrente a riposo; la spia di guasto invece deve accendersi solo quando il termico scatta.'
+        },
+        {
+          tavola: 7, tavolaIdx: 1, title: 'TAVOLA 7 — PROTEZIONE TERMICA (F2) & EMERGENZA (S0)', type: 'probe',
+          prompt: 'Il motore è andato in sovraccarico e la spia H3 è accesa. Dopo il raffreddamento premi S2 ma il motore non riparte: clicca nello schema il contatto di protezione di F2 da riarmare.',
+          targets: ['F2_NC'],
+          hint: 'Se la spia H3 è accesa significa che il relè termico ha commutato. Cerca sul ramo 1 il contatto che interrompe la bobina KM1 in caso di sovraccarico.'
+        },
+        {
+          tavola: 7, tavolaIdx: 1, title: 'TAVOLA 7 — PROTEZIONE TERMICA (F2) & EMERGENZA (S0)', type: 'sequence',
+          prompt: 'Esegui la procedura corretta di ripristino dopo un intervento termico:',
+          steps: ['Premi S0 (Sicurezza)', 'Attendi raffreddamento', 'Riarma F2 (Reset)', 'Sblocca S0 e premi S2'],
+          hint: 'Prima si mette in sicurezza il quadro, si attende che la lamina bimetallica si raffreddi, si esegue il reset meccanico sul relè e infine si riavvia.'
+        },
+
+        // --- TAVOLA 10: Stazione di Pompaggio ---
+        {
+          tavola: 10, tavolaIdx: 2, title: 'TAVOLA 10 — STAZIONE POMPAGGIO MAN/AUT', type: 'code',
+          prompt: 'Inserisci il codice a 5 cifre formato dai morsetti NC del pressostato di massima SP1 sul ramo Automatico, seguiti dal numero del ramo dell\'allarme marcia a secco H2.',
+          answer: '21224',
+          hint: 'Il pressostato di massima interrompe la pompa al raggiungimento della pressione limite (contatto NC serie 21-22). Leggi poi il numero del ramo della spia H2.'
+        },
+        {
+          tavola: 10, tavolaIdx: 2, title: 'TAVOLA 10 — STAZIONE POMPAGGIO MAN/AUT', type: 'din',
+          prompt: 'Configura i 4 contatti di gestione pompa su guida DIN, poi premi ALIMENTA / TESTA CIRCUITO.',
+          modules: [
+            { id: 'SA1',  label: 'SA1 (Modo AUT)', target: 'NA', init: 'NC' },
+            { id: 'SL1A', label: 'SL1 Consenso Liv.', target: 'NA', init: 'NC' },
+            { id: 'SP1',  label: 'SP1 Max Pressione', target: 'NC', init: 'NA' },
+            { id: 'SL1S', label: 'SL1 Allarme Secco', target: 'NC', init: 'NA' }
+          ],
+          hint: 'Il consenso di livello avvia solo quando c\'è acqua (NA), il pressostato apre a pressione raggiunta (NC), e l\'allarme secco suona quando manca acqua.'
+        },
+        {
+          tavola: 10, tavolaIdx: 2, title: 'TAVOLA 10 — STAZIONE POMPAGGIO MAN/AUT', type: 'probe',
+          prompt: 'Il selettore è su AUT e il serbatoio è pieno, ma la pompa resta ferma per sovrappressione nella tubazione: clicca sullo schema il sensore di pressione aperto.',
+          targets: ['SP1'],
+          hint: 'Sul ramo Automatico ci sono due sensori in serie dopo il selettore: uno legge il livello dell\'acqua e l\'altro la pressione massima dell\'impianto.'
+        },
+        {
+          tavola: 10, tavolaIdx: 2, title: 'TAVOLA 10 — STAZIONE POMPAGGIO MAN/AUT', type: 'sequence',
+          prompt: 'Esegui il collaudo della stazione di pompaggio in modalità Automatica:',
+          steps: ['Seleziona AUT (SA1)', 'Consenso Livello SL1', 'Avvio Pompa KM1', 'Stacco su Pressione SP1'],
+          hint: 'Prima imposti la modalità automatica, poi il galleggiante dà il consenso, parte la pompa e infine il pressostato arresta il pompaggio a pressione raggiunta.'
+        },
+
+        // --- TAVOLA 11: PLC I/O ---
+        {
+          tavola: 11, tavolaIdx: 3, title: 'TAVOLA 11 — CABLAGGIO INGRESSI / USCITE PLC', type: 'code',
+          prompt: 'Inserisci il codice a 4 cifre formato dalle due cifre dell\'indirizzo di ingresso PLC I0.x del fungo S0 seguite dalle due cifre dell\'uscita Q0.y che pilota KM1 (es. I0.5 + Q0.1 = 0501).',
+          answer: '0200',
+          hint: 'Guarda i morsetti superiori del blocco PLC per leggere a quale ingresso (I0.x) è cablato il fungo S0, e i morsetti inferiori per vedere l\'uscita (Q0.y) collegata a KM1.'
+        },
+        {
+          tavola: 11, tavolaIdx: 3, title: 'TAVOLA 11 — CABLAGGIO INGRESSI / USCITE PLC', type: 'din',
+          prompt: 'Configura lo stato fisico dei 4 pulsanti/sensori cablati agli ingressi del PLC su guida DIN (logica a sicurezza positiva):',
+          modules: [
+            { id: 'S0',  label: 'S0 -> I0.2 (EMG)', target: 'NC', init: 'NA' },
+            { id: 'S1',  label: 'S1 -> I0.1 (Stop)', target: 'NC', init: 'NA' },
+            { id: 'FC1', label: 'FC1 -> I0.3 (Finec.)', target: 'NC', init: 'NA' },
+            { id: 'S2',  label: 'S2 -> I0.0 (Start)', target: 'NA', init: 'NC' }
+          ],
+          hint: 'Osserva la formula Ladder: I0.1, I0.2 e I0.3 sono in AND diretto e devono restare a 1 logico (chiusi) a riposo per garantire la sicurezza anche in caso di filo interrotto.'
+        },
+        {
+          tavola: 11, tavolaIdx: 3, title: 'TAVOLA 11 — CABLAGGIO INGRESSI / USCITE PLC', type: 'probe',
+          prompt: 'Il LED dell\'ingresso I0.0 si accende e il programma attiva il bit Q0.0, ma il contattore KM1 non scatta: clicca sullo schema il blocco uscita/bobina Q0.0 → KM1.',
+          targets: ['Q00_KM1'],
+          hint: 'Se tutti gli ingressi e la logica CPU funzionano, il guasto è nello stadio di uscita fisico tra il morsetto del PLC e l\'attuatore del motore.'
+        },
+        {
+          tavola: 11, tavolaIdx: 3, title: 'TAVOLA 11 — CABLAGGIO INGRESSI / USCITE PLC', type: 'sequence',
+          prompt: 'Ordina le fasi del ciclo di scansione (Scan Cycle) di un PLC industriale:',
+          steps: ['Lettura Ingressi (I0.x)', 'Elaborazione Programma (Ladder)', 'Aggiornamento Uscite (Q0.y)', 'Eccitazione KM1'],
+          hint: 'Un PLC non aggiorna le uscite istantaneamente: prima fotografa gli ingressi, poi esegue il codice Ladder dall\'alto in basso, scrive le uscite e infine aziona il carico.'
+        },
+
+        // --- TAVOLA 12: Boss Finale Emergenza Torre ---
+        {
+          tavola: 12, tavolaIdx: 4, title: 'TAVOLA 12 — BOSS FINALE: QUADRO GENERALE TORRE (KA_EMG)', type: 'code',
+          prompt: 'Inserisci il codice a 5 cifre formato dai morsetti NC di KA_EMG sul ramo della sirena H_EMG, seguiti dal numero del ramo che abilita il Livello 2 (K_L2).',
+          answer: '41423',
+          hint: 'Sul ramo della sirena il relè di sicurezza usa il quarto contatto (decina 4, tipo NC). Leggi poi il numero del ramo in cui si trova la bobina K_L2.'
+        },
+        {
+          tavola: 12, tavolaIdx: 4, title: 'TAVOLA 12 — BOSS FINALE: QUADRO GENERALE TORRE (KA_EMG)', type: 'din',
+          prompt: 'Configura i 4 contatti del Modulo Generale di Sicurezza della Torre su guida DIN:',
+          modules: [
+            { id: 'S0G', label: 'S0_GEN (Fungo)', target: 'NC', init: 'NA' },
+            { id: 'SR',  label: 'S_RESET (Riarmo)', target: 'NA', init: 'NC' },
+            { id: 'KAB', label: 'KA_EMG (Abil. L1/L2)', target: 'NA', init: 'NC' },
+            { id: 'KAS', label: 'KA_EMG (Sirena)', target: 'NC', init: 'NA' }
+          ],
+          hint: 'Finché il relè di sicurezza KA_EMG non viene riarmato, i livelli devono restare spenti mentre la sirena di allarme deve risultare alimentata.'
+        },
+        {
+          tavola: 12, tavolaIdx: 4, title: 'TAVOLA 12 — BOSS FINALE: QUADRO GENERALE TORRE (KA_EMG)', type: 'probe',
+          prompt: 'Hai sbloccato il fungo S0_GEN dopo un arresto d\'emergenza, ma la sirena H_EMG suona ancora e i livelli non si accendono: clicca sullo schema il comando di riarmo manuale mancante.',
+          targets: ['S_RESET', 'KA_EMG_coil'],
+          hint: 'Un circuito di sicurezza con autoritenuta non riparte da solo al semplice rilascio del fungo: serve un impulso intenzionale sul ramo 1 per rieccitare KA_EMG.'
+        },
+        {
+          tavola: 12, tavolaIdx: 4, title: 'TAVOLA 12 — BOSS FINALE: QUADRO GENERALE TORRE (KA_EMG)', type: 'sequence',
+          prompt: 'Imposta il ritardo di pre-avvio sirena T_CHK a 4 secondi, poi esegui la sequenza finale di riarmo globale della Torre:',
+          dialMin: 0, dialMax: 10, dialTarget: 4,
+          steps: ['Sblocca Fungo S0_GEN', 'Premi S_RESET (Eccita KA_EMG)', 'Spegne Sirena H_EMG', 'Abilita K_L1 e K_L2 (Torre Online)'],
+          hint: 'Imposta il timer richiesto, poi segui la logica del modulo di sicurezza: sblocca prima il fungo meccanico, premi il riarmo, si tacita la sirena e si abilitano i sottosistemi.'
+        }
+      ];
+
+      /* =========================================================
+         3. STATE & WEB AUDIO SYNTHESIZER
+         ========================================================= */
+      const INITIAL_SEC = 60 * 60;
+      let state = {
+        phase: 'start',
+        operator: 'OPERATORE-01',
+        idx: 0,
+        time: INITIAL_SEC,
+        emerg: false,
+        tokens: 4,
+        hintUsed: false,
+        consecErr: 0,
+        totalErr: 0,
+        locked: false,
+        lockSec: 45,
+        muted: false,
+        zoom: 1.0,
+        fsZoom: 1.15,
+        codeBuf: '',
+        dinState: {},
+        seqShuffled: [],
+        seqPicked: [],
+        dialVal: 0
+      };
+      let mainTimer = null, lockTimer = null, audioCtx = null;
+
+      const $ = (id) => document.getElementById(id);
+      const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      const shuffle = (arr) => {
+        const a = [...arr];
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      };
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      }
+      function tone(freq, dur, type = 'sine', vol = 0.08, delay = 0) {
+        if (state.muted) return;
+        try {
+          ensureAudio();
+          if (!audioCtx) return;
+          const t = audioCtx.currentTime + delay;
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = type; o.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(t); o.stop(t + dur + 0.02);
+        } catch (e) {}
+      }
+      const sfxClick = () => tone(920, 0.04, 'triangle', 0.05);
+      const sfxOk = () => { tone(587, 0.1, 'triangle', 0.08, 0); tone(880, 0.16, 'triangle', 0.09, 0.09); };
+      const sfxErr = () => { tone(190, 0.15, 'sawtooth', 0.09, 0); tone(140, 0.22, 'sawtooth', 0.09, 0.12); };
+      const sfxAlarm = () => { for (let i = 0; i < 4; i++) tone(i % 2 ? 440 : 620, 0.18, 'square', 0.07, i * 0.19); };
+      const sfxFanfare = () => { tone(523, 0.12, 'triangle', 0.09, 0); tone(659, 0.12, 'triangle', 0.09, 0.1); tone(784, 0.14, 'triangle', 0.1, 0.2); tone(1046, 0.35, 'triangle', 0.11, 0.32); };
+
+      /* =========================================================
+         4. SCHEMATIC RENDERING, ZOOM & PROBE
+         ========================================================= */
+      function renderSchematic(tavola) {
+        const svg = SCHEMATICS[tavola] || '';
+        $('cadWrapperMain').innerHTML = svg;
+        $('cadWrapperFs').innerHTML = svg;
+        const ch = CHALLENGES[state.idx];
+        $('boardTitle').textContent = ch.title;
+        $('fsTitle').textContent = `${ch.title} — SCHERMO INTERO`;
+        applyZoom(); applyFsZoom();
+      }
+      function applyZoom() {
+        $('cadWrapperMain').style.transform = `scale(${state.zoom})`;
+        $('zoomLbl').textContent = `${Math.round(state.zoom * 100)}%`;
+      }
+      function applyFsZoom() {
+        $('cadWrapperFs').style.transform = `scale(${state.fsZoom})`;
+        $('fsZoomLbl').textContent = `${Math.round(state.fsZoom * 100)}%`;
+      }
+
+      function handleProbeClick(e) {
+        if (state.phase !== 'playing' || state.locked) return;
+        const ch = CHALLENGES[state.idx];
+        if (ch.type !== 'probe') return;
+        const hb = e.target.closest('.cad-hitbox');
+        if (!hb) return;
+
+        const id = hb.dataset.probe;
+        const ok = ch.targets.includes(id);
+        hb.classList.remove('flash-right', 'flash-wrong');
+        void hb.offsetWidth;
+        hb.classList.add(ok ? 'flash-right' : 'flash-wrong');
+        setTimeout(() => hb.classList.remove('flash-right', 'flash-wrong'), 700);
+
+        if (ok) {
+          onSolved('🎯 COMPONENTE GUASTO IDENTIFICATO SULLO SCHEMA!');
+        } else {
+          onWrong(`⚠️ "${id}" RISULTA INTEGRO. ANALIZZA MEGLIO IL RAMO.`);
+        }
+      }
+      $('cadWrapperMain').addEventListener('click', handleProbeClick);
+      $('cadWrapperFs').addEventListener('click', handleProbeClick);
+
+      /* =========================================================
+         5. HUD & SYNOPTIC
+         ========================================================= */
+      function renderTimer() {
+        $('hudTimer').textContent = state.emerg ? 'EMERG.' : fmt(state.time);
+        $('hudTimerBox').className = state.emerg
+          ? 'px-3.5 py-1.5 rounded bg-amber-950 border border-amber-500 text-sm font-tech font-bold text-amber-300'
+          : state.time <= 300
+            ? 'px-3.5 py-1.5 rounded bg-red-950 border border-red-500 text-sm font-tech font-bold text-red-400 animate-pulse'
+            : 'px-3.5 py-1.5 rounded bg-slate-950 border border-rose-500/50 text-sm font-tech font-bold text-rose-300';
+      }
+
+      function renderHud() {
+        const ch = CHALLENGES[state.idx];
+        $('hudBoard').textContent = `${ch.tavolaIdx}/4`;
+        $('hudTokens').textContent = String(state.tokens);
+        $('hudErrors').textContent = String(state.totalErr);
+        $('stepCounter').textContent = `${state.idx + 1}/${CHALLENGES.length}`;
+        $('boardProgressTxt').textContent = `Tavola ${ch.tavolaIdx}/4 • Step ${(state.idx % 4) + 1}/4`;
+
+        const doneBoards = Math.floor(state.idx / 4);
+        $('towerStatusText').textContent = `${doneBoards} / 4 SBLOCCATI`;
+        for (let b = 1; b <= 4; b++) {
+          const el = $('syn' + b);
+          if (b <= doneBoards) {
+            el.className = 'p-2 rounded-lg border border-emerald-400 bg-emerald-950/60 text-emerald-300';
+          } else if (b === ch.tavolaIdx) {
+            el.className = 'p-2 rounded-lg border border-cyan-400 bg-cyan-950/50 shadow-[0_0_12px_rgba(0,229,255,0.2)]';
+          } else {
+            el.className = 'p-2 rounded-lg border border-slate-700 bg-slate-900/80 opacity-60';
+          }
+        }
+      }
+
+      function setFeedback(msg, kind = 'neutral') {
+        const box = $('feedbackBox');
+        box.textContent = msg || 'Pronto per la diagnosi.';
+        const cls = {
+          neutral: 'border-slate-800 bg-slate-950/70 text-slate-400',
+          ok: 'border-emerald-500/70 bg-emerald-950/60 text-emerald-300',
+          err: 'border-red-500/70 bg-red-950/60 text-red-300'
+        }[kind];
+        box.className = `min-h-[34px] flex items-center text-xs font-bold px-2.5 py-1.5 rounded border mb-2.5 ${cls}`;
+      }
+
+      /* =========================================================
+         6. CHALLENGE PREP & RENDER
+         ========================================================= */
+      function prepareChallenge() {
+        const ch = CHALLENGES[state.idx];
+        state.hintUsed = false;
+        state.consecErr = 0;
+        state.codeBuf = '';
+        state.dinState = {};
+        state.seqPicked = [];
+        state.dialVal = ch.dialMin !== undefined ? ch.dialMin : 0;
+
+        if (ch.type === 'din') {
+          ch.modules.forEach((m) => { state.dinState[m.id] = m.init; });
+        }
+        if (ch.type === 'sequence') {
+          state.seqShuffled = shuffle(ch.steps.map((text, order) => ({ text, order })));
+        }
+      }
+
+      function renderChallenge() {
+        const ch = CHALLENGES[state.idx];
+        const isProbe = ch.type === 'probe';
+
+        $('cadPanelContainer').classList.toggle('probe-active', isProbe);
+        $('modalFs').classList.toggle('probe-active', isProbe);
+        $('probeBanner').classList.toggle('hidden', !isProbe);
+
+        const meta = {
+          code:     { t: '🔢 CODICE MORSETTI / PLC', c: 'bg-amber-500/20 border-amber-400/60 text-amber-300' },
+          din:      { t: '🔧 BANCO GUIDA DIN', c: 'bg-cyan-500/20 border-cyan-400/60 text-cyan-300' },
+          probe:    { t: '🎯 SONDA SU SCHEMA', c: 'bg-rose-500/20 border-rose-400/60 text-rose-300' },
+          sequence: { t: '⚡ CONSOLE DI MANOVRA', c: 'bg-emerald-500/20 border-emerald-400/60 text-emerald-300' }
+        }[ch.type];
+        $('chTypeBadge').textContent = meta.t;
+        $('chTypeBadge').className = `text-[11px] font-bold px-2 py-0.5 rounded border ${meta.c}`;
+        $('chPrompt').innerHTML = renderGlossaryText(ch.prompt);
+
+        if (state.hintUsed) {
+          $('hintBox').classList.remove('hidden');
+          $('hintText').innerHTML = renderGlossaryText(ch.hint);
+          $('btnHint').disabled = true;
+        } else {
+          $('hintBox').classList.add('hidden');
+          $('btnHint').disabled = state.tokens <= 0;
+        }
+
+        $('consecErrLbl').textContent = `${state.consecErr}/3`;
+        $('consecErrLbl').className = state.consecErr >= 2 ? 'text-red-400' : state.consecErr === 1 ? 'text-amber-300' : 'text-emerald-400';
+
+        renderTool(ch);
+        renderHud();
+      }
+
+      function renderTool(ch) {
+        const host = $('toolArea');
+
+        if (ch.type === 'code') {
+          let slots = '';
+          for (let i = 0; i < ch.answer.length; i++) {
+            const c = state.codeBuf[i] || '';
+            slots += `<div class="w-9 h-10 rounded-lg border-2 ${c ? 'border-cyan-400 bg-cyan-950/60 text-cyan-200' : 'border-slate-700 bg-black/75 text-slate-600'} flex items-center justify-center font-tech text-lg font-bold">${c || '•'}</div>`;
+          }
+          const keys = ['1','2','3','4','5','6','7','8','9','CANC','0','ENTER'];
+          host.innerHTML = `
+            <div class="flex justify-center gap-1.5 mb-2.5">${slots}</div>
+            <div class="grid grid-cols-3 gap-1.5">
+              ${keys.map(k => {
+                const cls = k === 'ENTER' ? 'bg-emerald-500/20 border-emerald-500/60 text-emerald-300'
+                  : k === 'CANC' ? 'bg-amber-500/15 border-amber-500/50 text-amber-300' : 'text-slate-100';
+                return `<button type="button" data-k="${k}" class="hmi-key py-2.5 rounded-lg font-tech text-sm font-bold ${cls}">${k === 'ENTER' ? 'INVIO ↵' : k === 'CANC' ? '⌫ CANC' : k}</button>`;
+              }).join('')}
+            </div>`;
+          host.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => handleKey(b.dataset.k)));
+          return;
+        }
+
+        if (ch.type === 'din') {
+          host.innerHTML = `
+            <div class="bg-slate-950/85 border border-slate-700 rounded-xl p-2.5 mb-2.5">
+              <div class="text-[10px] text-slate-400 uppercase mb-2 flex justify-between">
+                <span>GUIDA DIN 35mm</span><span>CLICCA PER COMMUTARE</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                ${ch.modules.map(m => {
+                  const val = state.dinState[m.id];
+                  const isNA = val === 'NA';
+                  return `
+                    <button type="button" data-din="${m.id}" class="p-2.5 rounded-lg border-2 text-left transition ${isNA ? 'border-emerald-500/60 bg-emerald-950/40' : 'border-rose-500/60 bg-rose-950/40'}">
+                      <div class="text-[11px] font-bold text-slate-200 truncate">${m.label}</div>
+                      <div class="mt-1 flex items-center justify-between">
+                        <span class="font-tech text-sm font-extrabold ${isNA ? 'text-emerald-400' : 'text-rose-400'}">${val}</span>
+                        <span class="text-[10px] text-slate-400">${isNA ? 'Normalm. Aperto' : 'Normalm. Chiuso'}</span>
+                      </div>
+                    </button>`;
+                }).join('')}
+              </div>
+            </div>
+            <button id="btnDinTest" type="button" class="w-full py-2.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs uppercase tracking-wider">⚡ ALIMENTA / TESTA CIRCUITO</button>`;
+
+          host.querySelectorAll('[data-din]').forEach(b => {
+            b.addEventListener('click', () => {
+              if (state.locked) return;
+              sfxClick();
+              const id = b.dataset.din;
+              state.dinState[id] = state.dinState[id] === 'NA' ? 'NC' : 'NA';
+              renderTool(ch);
+            });
+          });
+          $('btnDinTest').addEventListener('click', () => {
+            if (state.locked) return;
+            const ok = ch.modules.every(m => state.dinState[m.id] === m.target);
+            if (ok) onSolved('⚡ CONFIGURAZIONE GUIDA DIN VERIFICATA!');
+            else onWrong('⚡ ERRORE STATO CONTATTI! RICONTROLLA NA E NC SULLO SCHEMA.');
+          });
+          return;
+        }
+
+        if (ch.type === 'probe') {
+          host.innerHTML = `
+            <div class="p-4 rounded-xl bg-rose-950/25 border border-rose-500/40 text-center">
+              <div class="text-3xl mb-1.5">🎯</div>
+              <div class="text-xs text-rose-200 font-bold mb-1">SONDA TESTER PRONTA</div>
+              <p class="text-[11px] text-slate-300">Esplora lo schema CAD a sinistra (o clicca <strong>ESPANDI</strong>) e clicca sul componente guasto.</p>
+            </div>`;
+          return;
+        }
+
+        if (ch.type === 'sequence') {
+          const dialHtml = ch.dialTarget !== undefined ? `
+            <div class="bg-slate-950/90 border border-amber-500/40 rounded-xl p-2.5 mb-2.5">
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <span class="font-bold text-amber-300">⏱ MANOPOLA TIMER (T_CHK)</span>
+                <span id="dialValLbl" class="font-tech text-base text-cyan-300 font-bold">${state.dialVal} s</span>
+              </div>
+              <input id="dialInput" type="range" min="${ch.dialMin}" max="${ch.dialMax}" value="${state.dialVal}" class="timer-dial w-full" />
+            </div>` : '';
+
+          host.innerHTML = `
+            ${dialHtml}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2.5">
+              ${state.seqShuffled.map((st, i) => {
+                const pos = state.seqPicked.indexOf(i);
+                const picked = pos !== -1;
+                return `
+                  <button type="button" data-seq="${i}" class="p-2.5 rounded-lg border text-left text-xs font-bold transition flex items-center justify-between ${picked ? 'border-emerald-400 bg-emerald-950/60 text-emerald-200' : 'border-slate-600 bg-slate-900 hover:border-cyan-400 text-slate-100'}">
+                    <span>${st.text}</span>
+                    <span class="font-tech text-xs px-2 py-0.5 rounded ${picked ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-500'}">${picked ? pos + 1 : '•'}</span>
+                  </button>`;
+              }).join('')}
+            </div>
+            <div class="flex gap-2">
+              <button id="btnSeqClear" type="button" class="px-3 py-2 rounded-lg bg-slate-800 border border-slate-600 text-xs font-bold text-slate-300">AZZERA</button>
+              <button id="btnSeqRun" type="button" class="flex-1 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs uppercase tracking-wider">▶ ESEGUI SEQUENZA</button>
+            </div>`;
+
+          if (ch.dialTarget !== undefined) {
+            $('dialInput').addEventListener('input', (e) => {
+              state.dialVal = Number(e.target.value);
+              $('dialValLbl').textContent = `${state.dialVal} s`;
+            });
+          }
+          host.querySelectorAll('[data-seq]').forEach(b => {
+            b.addEventListener('click', () => {
+              if (state.locked) return;
+              sfxClick();
+              const i = Number(b.dataset.seq);
+              const pos = state.seqPicked.indexOf(i);
+              if (pos !== -1) state.seqPicked.splice(pos, 1);
+              else state.seqPicked.push(i);
+              renderTool(ch);
+            });
+          });
+          $('btnSeqClear').addEventListener('click', () => { sfxClick(); state.seqPicked = []; renderTool(ch); });
+          $('btnSeqRun').addEventListener('click', () => {
+            if (state.locked) return;
+            if (ch.dialTarget !== undefined && state.dialVal !== ch.dialTarget) {
+              onWrong(`⏱️ TIMER NON CORRETTO (${state.dialVal}s)! IMPOSTA ${ch.dialTarget} SECONDI.`);
+              return;
+            }
+            if (state.seqPicked.length !== state.seqShuffled.length) {
+              setFeedback('⚠️ Seleziona tutti i passaggi in ordine prima di eseguire.', 'err');
+              return;
+            }
+            const ok = state.seqPicked.every((pickedIdx, pos) => state.seqShuffled[pickedIdx].order === pos);
+            if (ok) onSolved('✅ SEQUENZA DI CONTROLLO CONVALIDATA!');
+            else onWrong('⚡ ORDINE DI MANOVRA ERRATO! RISCHIO ANOMALIA.');
+          });
+        }
+      }
+
+      /* =========================================================
+         7. HANDLERS: KEYPAD, SOLVED, WRONG, LOCKOUT
+         ========================================================= */
+      function handleKey(k) {
+        if (state.phase !== 'playing' || state.locked) return;
+        const ch = CHALLENGES[state.idx];
+        if (ch.type !== 'code') return;
+
+        if (k === 'CANC') { sfxClick(); state.codeBuf = state.codeBuf.slice(0, -1); renderTool(ch); return; }
+        if (k === 'ENTER') {
+          if (!state.codeBuf.length) return;
+          if (state.codeBuf === ch.answer) onSolved('✔ CODICE CORRETTO! VERIFICA SUPERATA.');
+          else { state.codeBuf = ''; renderTool(ch); onWrong('✖ CODICE ERRATO! VERIFICA MORSETTI E RAMI.'); }
+          return;
+        }
+        if (state.codeBuf.length < ch.answer.length) {
+          sfxClick();
+          state.codeBuf += k;
+          renderTool(ch);
+        }
+      }
+
+      function onSolved(msg) {
+        sfxOk();
+        state.consecErr = 0;
+        setFeedback(msg, 'ok');
+
+        const prevTav = CHALLENGES[state.idx].tavola;
+        state.idx++;
+
+        if (state.idx >= CHALLENGES.length) {
+          setTimeout(finishMission, 850);
+        } else {
+          const nextCh = CHALLENGES[state.idx];
+          if (nextCh.tavola !== prevTav) {
+            setTimeout(() => {
+              if (state.phase !== 'playing') return;
+              $('subModalTitle').textContent = `TAVOLA ${prevTav} COMPLETATA!`;
+              $('subModalDesc').textContent = `Prossimo quadro: ${nextCh.title}`;
+              $('modalSubsystem').classList.remove('hidden');
+            }, 600);
+          } else {
+            setTimeout(() => {
+              if (state.phase !== 'playing') return;
+              prepareChallenge();
+              setFeedback('');
+              renderChallenge();
+            }, 650);
+          }
+        }
+      }
+
+      function onWrong(msg) {
+        sfxErr();
+        state.totalErr++;
+        state.consecErr++;
+        setFeedback(msg, 'err');
+
+        $('consoleCard').classList.remove('animate-shake');
+        void $('consoleCard').offsetWidth;
+        $('consoleCard').classList.add('animate-shake');
+
+        $('consecErrLbl').textContent = `${state.consecErr}/3`;
+        $('consecErrLbl').className = state.consecErr >= 2 ? 'text-red-400' : 'text-amber-300';
+        renderHud();
+
+        if (state.consecErr >= 3) triggerLockout();
+      }
+
+      function triggerLockout() {
+        state.locked = true;
+        state.lockSec = 45;
+        sfxAlarm();
+        $('lockoutTimer').textContent = '45s';
+        $('overlayLockout').classList.remove('hidden');
+
+        clearInterval(lockTimer);
+        lockTimer = setInterval(() => {
+          state.lockSec--;
+          $('lockoutTimer').textContent = `${state.lockSec}s`;
+          if (state.lockSec <= 0) {
+            clearInterval(lockTimer);
+            state.locked = false;
+            state.consecErr = 0;
+            $('overlayLockout').classList.add('hidden');
+            $('consecErrLbl').textContent = '0/3';
+            $('consecErrLbl').className = 'text-emerald-400';
+            setFeedback('Sistema riarmato. Procedi con attenzione.');
+          }
+        }, 1000);
+      }
+
+      /* =========================================================
+         8. LIFECYCLE, LEADERBOARD & REPORT
+         ========================================================= */
+      function clearTimers() { clearInterval(mainTimer); clearInterval(lockTimer); }
+
+      function startMission() {
+        ensureAudio();
+        sfxFanfare();
+        const opName = $('inputOperator').value.trim() || 'OPERATORE-01';
+        state = {
+          ...state,
+          phase: 'playing',
+          operator: opName,
+          idx: 0,
+          time: INITIAL_SEC,
+          emerg: false,
+          tokens: 4,
+          totalErr: 0,
+          locked: false,
+          zoom: 1.0
+        };
+
+        $('hudOperator').textContent = opName.toUpperCase();
+        $('screenStart').classList.add('hidden');
+        $('screenReport').classList.add('hidden');
+        $('screenGame').classList.remove('hidden');
+        $('hudActiveBar').classList.remove('hidden');
+        $('btnReset').classList.remove('hidden');
+        $('sysDot').className = 'w-3 h-3 rounded-full bg-cyan-400 animate-pulse shadow-[0_0_10px_#00e5ff]';
+
+        renderSchematic(CHALLENGES[0].tavola);
+        prepareChallenge();
+        setFeedback('Quadro di sicurezza generale pronto.');
+        renderTimer();
+        renderChallenge();
+
+        clearTimers();
+        mainTimer = setInterval(() => {
+          if (state.phase !== 'playing' || state.emerg) return;
+          state.time--;
+          renderTimer();
+          if (state.time <= 0) {
+            state.time = 0;
+            renderTimer();
+            $('modalTimeout').classList.remove('hidden');
+          }
+        }, 1000);
+      }
+
+      function getRank() {
+        if (state.emerg) return { l: 'C', t: 'Apprendista Elettricista' };
+        const usedHints = 4 - state.tokens;
+        const effErr = state.totalErr + usedHints * 2;
+        if (usedHints === 0 && state.totalErr <= 2 && state.time > 900) return { l: 'S', t: 'Ingegnere Capo Automazione' };
+        if (effErr <= 6 && state.time > 300) return { l: 'A', t: 'Tecnico Specializzato' };
+        if (effErr <= 12) return { l: 'B', t: 'Manutentore di Linea' };
+        return { l: 'C', t: 'Apprendista Elettricista' };
+      }
+
+      async function submitScoreToLeaderboard() {
+        const box = $('leaderboardStatusBox');
+        const txt = $('leaderboardStatusText');
+        const retryBtn = $('btnRetrySubmit');
+
+        box.className = 'mb-4 px-4 py-3 rounded-xl bg-slate-900/90 border border-cyan-500/50 flex flex-wrap items-center justify-between gap-2 text-xs';
+        txt.className = 'font-bold text-cyan-300';
+        txt.textContent = '⏳ Invio punteggio alla classifica...';
+        retryBtn.classList.add('hidden');
+
+        const r = getRank();
+        const elapsedSec = state.emerg ? INITIAL_SEC : Math.max(0, INITIAL_SEC - state.time);
+        const payload = {
+          livello: 3,
+          squadra: state.operator.toUpperCase(),
+          tempoSecondi: elapsedSec,
+          tempoTesto: state.emerg ? '>60:00' : fmt(elapsedSec),
+          errori: state.totalErr,
+          indizi: 4 - state.tokens,
+          rango: r.l
+        };
+
+        try {
+          const res = await fetch('/api/classifica', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+
+          box.className = 'mb-4 px-4 py-3 rounded-xl bg-emerald-950/50 border border-emerald-500/70 flex flex-wrap items-center justify-between gap-2 text-xs';
+          txt.className = 'font-bold text-emerald-400';
+          txt.textContent = '✅ Punteggio Boss Finale registrato in Classifica Live!';
+        } catch (err) {
+          box.className = 'mb-4 px-4 py-3 rounded-xl bg-red-950/50 border border-red-500/70 flex flex-wrap items-center justify-between gap-2 text-xs';
+          txt.className = 'font-bold text-red-400';
+          txt.textContent = '⚠️ Server non raggiungibile';
+          retryBtn.classList.remove('hidden');
+        }
+      }
+
+      function finishMission() {
+        state.phase = 'done';
+        clearTimers();
+        sfxFanfare();
+        $('sysDot').className = 'w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_12px_#00e676]';
+        const r = getRank();
+        $('repRank').textContent = r.l;
+        $('repRankTitle').textContent = r.t;
+        $('repOperator').textContent = state.operator.toUpperCase();
+        $('repUsed').textContent = state.emerg ? '> 60:00 (Emerg.)' : fmt(INITIAL_SEC - state.time);
+        $('repRem').textContent = state.emerg ? '00:00' : fmt(state.time);
+        $('repErr').textContent = String(state.totalErr);
+        $('repHints').textContent = `${4 - state.tokens}/4`;
+        $('screenGame').classList.add('hidden');
+        $('screenReport').classList.remove('hidden');
+        localStorage.setItem('torre_operatore', state.operator.toUpperCase() || 'OPERATORE-01');
+        localStorage.setItem('torre_liv3_ok', '1');
+        submitScoreToLeaderboard();
+      }
+
+      function resetAll() {
+        clearTimers();
+        state.phase = 'start';
+        state.locked = false;
+        ['overlayLockout', 'modalTimeout', 'modalReset', 'modalFs', 'modalSubsystem', 'modalGlossary', 'screenGame', 'screenReport'].forEach(id => $(id).classList.add('hidden'));
+        $('hudActiveBar').classList.add('hidden');
+        $('btnReset').classList.add('hidden');
+        $('screenStart').classList.remove('hidden');
+        $('sysDot').className = 'w-3 h-3 rounded-full bg-rose-500 animate-pulse shadow-[0_0_10px_#ff3d57]';
+      }
+
+      /* =========================================================
+         9. GLOSSARIO DIDATTICO INTERATTIVO (💡)
+         ========================================================= */
+      const GLOSSARY = {
+        nc: {
+          title: 'Contatto NC (Normalmente Chiuso)',
+          body: 'A riposo lascia passare la corrente; si APRE quando il dispositivo interviene (emergenza, sovraccarico termico, pressione massima o finecorsa).',
+          symbol: 'Numerazione IEC: cifre finali 1-2 (es. 11-12 su S0, 21-22 su SP1/KA_EMG, 95-96 su F2).'
+        },
+        na: {
+          title: 'Contatto NA (Normalmente Aperto)',
+          body: 'A riposo è aperto e non conduce. Si CHIUDE solo su comando (pulsante, consenso galleggiante, guasto termico 97-98 o abilitazione KA_EMG).',
+          symbol: 'Numerazione IEC: cifre finali 3-4 (es. 13-14, 23-24) oppure 97-98 per l\'allarme termico.'
+        },
+        'relè termico': {
+          title: 'Relè Termico di Sovraccarico (F2)',
+          body: 'Protegge il motore da sovracorrenti prolungate mediante lamine bimetalliche. Quando scatta apre il contatto NC 95-96 (fermando la marcia) e chiude il contatto NA 97-98 (accendendo la spia di allarme).',
+          symbol: 'Sigla: F2. Dopo il raffreddamento richiede spesso il riarmo manuale (Reset).'
+        },
+        sovraccarico: {
+          title: 'Sovraccarico Elettrico / Termico',
+          body: 'Condizione in cui il motore assorbe una corrente superiore a quella nominale per un tempo eccessivo (es. rotore bloccato o carico meccanico eccessivo), rischiando di bruciare gli avvolgimenti.',
+          symbol: 'Rilevato dal relè termico F2 sul circuito di potenza.'
+        },
+        fungo: {
+          title: 'Pulsante d\'Emergenza a Fungo (S0)',
+          body: 'Pulsante rosso su sfondo giallo ad azione meccanica ritenuta: premuto, apre immediatamente i contatti NC (11-12) togliendo tensione ai comandi e resta bloccato finché non lo si sblocca manualmente.',
+          symbol: 'Sigla: S0 / S0_GEN. Sempre collegato con contatto NC in testa al circuito di comando.'
+        },
+        pressostato: {
+          title: 'Pressostato (SP1)',
+          body: 'Sensore elettromeccanico che commuta i propri contatti al raggiungimento di una pressione preimpostata nella tubazione. In pompaggio arresta la pompa alla pressione massima (NC).',
+          symbol: 'Sigla: SP1. Contatto NC (21-22) in serie alla bobina della pompa.'
+        },
+        plc: {
+          title: 'PLC (Programmable Logic Controller)',
+          body: 'Controllore logico programmabile industriale: legge i segnali fisici dagli ingressi (I0.x), esegue ciclicamente il programma (es. Ladder) e comanda le uscite fisiche (Q0.y).',
+          symbol: 'Ingressi tipici a 24V DC: I0.0, I0.1... | Uscite: Q0.0, Q0.1...'
+        },
+        ladder: {
+          title: 'Linguaggio Ladder (Schema a Contatti)',
+          body: 'Linguaggio grafico standard (IEC 61131-3) per programmare i PLC che riproduce visivamente la logica degli schemi elettrici a relè tra due barre verticali di alimentazione.',
+          symbol: 'Contatti in serie = AND logico | Contatti in parallelo = OR logico | Bobina finale = Uscita (Q0.0).'
+        },
+        'guida din': {
+          title: 'Guida DIN (EN 50022)',
+          body: 'Profilato metallico standard da 35 mm usato nei quadri industriali per montare interruttori, contattori, relè termici e moduli PLC.',
+          symbol: 'Nel simulatore rappresenta il banco di configurazione dei contatti prima di alimentare.'
+        },
+        morsetti: {
+          title: 'Morsetti e Numerazione IEC',
+          body: 'I numeri vicino ai contatti identificano funzione e posizione: 1-2 = NC, 3-4 = NA, 95-96 / 97-98 = relè termico.',
+          symbol: 'Leggi i numeri direttamente sopra e sotto ciascun contatto nello schema CAD.'
+        },
+        bobina: {
+          title: 'Bobina del Contattore / Relè',
+          body: 'Elettromagnete che, alimentato a 24V tra A1 e A2, attira i contatti mobili facendo commutare potenza e ausiliari.',
+          symbol: 'Rappresentata come rettangolo alla base del ramo (es. KM1, KA_EMG, K_L1).'
+        },
+        autoritenuta: {
+          title: 'Autoritenuta di Sicurezza',
+          body: 'Contatto NA del relè (es. KA_EMG 13-14) in parallelo al pulsante di riarmo S_RESET: mantiene attivo il circuito di sicurezza dopo il rilascio del pulsante, ma cade se manca tensione o interviene il fungo.',
+          symbol: 'Richiede sempre un riarmo manuale volontario dopo ogni arresto d\'emergenza.'
+        },
+        ramo: {
+          title: 'Ramo del Circuito di Comando',
+          body: 'Colonna verticale numerata tra il rail superiore (24V) e quello inferiore (0V) nello schema funzionale.',
+          symbol: 'I numeri in alto (1, 2, 3, 4) identificano univocamente ogni ramo.'
+        },
+        timer: {
+          title: 'Temporizzatore (Timer)',
+          body: 'Dispositivo che introduce un ritardo controllato (in secondi) prima di completare la commutazione o il riarmo.',
+          symbol: 'Regola la manopola sul valore richiesto prima di avviare la sequenza.'
+        }
+      };
+
+      const GLOSSARY_ALIASES = {
+        nc: 'nc', na: 'na',
+        'relè termico': 'relè termico',
+        sovraccarico: 'sovraccarico',
+        fungo: 'fungo',
+        pressostato: 'pressostato',
+        plc: 'plc',
+        ladder: 'ladder',
+        'guida din': 'guida din',
+        morsetti: 'morsetti', morsetto: 'morsetti',
+        bobina: 'bobina',
+        autoritenuta: 'autoritenuta',
+        ramo: 'ramo', rami: 'ramo',
+        timer: 'timer'
+      };
+
+      const GLOSSARY_REGEX = new RegExp(
+        '(' + Object.keys(GLOSSARY_ALIASES)
+          .sort((a, b) => b.length - a.length)
+          .map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+          .join('|') + ')(?![\\wÀ-ÿ])',
+        'gi'
+      );
+
+      function escapeHtmlStr(s) {
+        return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function renderGlossaryText(text) {
+        const escaped = escapeHtmlStr(text);
+        return escaped.replace(GLOSSARY_REGEX, (match, _p1, offset, full) => {
+          const prev = offset > 0 ? full[offset - 1] : '';
+          if (/[\wÀ-ÿ]/.test(prev)) return match;
+          const key = GLOSSARY_ALIASES[match.toLowerCase()];
+          if (!key || !GLOSSARY[key]) return match;
+          return `<button type="button" class="glossary-term inline-flex items-center gap-0.5 px-1.5 py-0.5 mx-0.5 rounded bg-amber-500/15 hover:bg-amber-400/30 border border-amber-400/50 text-amber-200 font-semibold transition cursor-pointer align-baseline" data-term="${key}" title="Spiegazione didattica">${match} <span aria-hidden="true">💡</span></button>`;
+        });
+      }
+
+      function openGlossaryModal(key) {
+        const item = GLOSSARY[key];
+        if (!item) return;
+        $('glossaryTitle').textContent = item.title;
+        $('glossaryBody').textContent = item.body;
+        $('glossarySymbol').textContent = '📌 ' + item.symbol;
+        $('modalGlossary').classList.remove('hidden');
+      }
+
+      /* =========================================================
+         10. EVENT LISTENERS
+         ========================================================= */
+      $('btnStart').addEventListener('click', startMission);
+      $('btnRestart').addEventListener('click', resetAll);
+      $('btnReset').addEventListener('click', () => $('modalReset').classList.remove('hidden'));
+      $('btnResetNo').addEventListener('click', () => $('modalReset').classList.add('hidden'));
+      $('btnResetYes').addEventListener('click', resetAll);
+      $('btnEmerg').addEventListener('click', () => { state.emerg = true; $('modalTimeout').classList.add('hidden'); renderTimer(); });
+      $('btnTimeoutReset').addEventListener('click', resetAll);
+
+      $('btnNextSubsystem').addEventListener('click', () => {
+        sfxClick();
+        $('modalSubsystem').classList.add('hidden');
+        renderSchematic(CHALLENGES[state.idx].tavola);
+        prepareChallenge();
+        setFeedback('');
+        renderChallenge();
+      });
+
+      $('btnMute').addEventListener('click', () => {
+        state.muted = !state.muted;
+        $('muteIcon').textContent = state.muted ? '🔇' : '🔊';
+      });
+
+      $('btnHint').addEventListener('click', () => {
+        if (state.tokens <= 0 || state.hintUsed || state.locked) return;
+        sfxClick();
+        state.tokens--;
+        state.hintUsed = true;
+        if (!state.emerg) { state.time = Math.max(0, state.time - 120); renderTimer(); }
+        renderChallenge();
+      });
+
+      $('btnZoomIn').addEventListener('click', () => { state.zoom = Math.min(2.4, +(state.zoom + 0.2).toFixed(2)); applyZoom(); });
+      $('btnZoomOut').addEventListener('click', () => { state.zoom = Math.max(0.6, +(state.zoom - 0.2).toFixed(2)); applyZoom(); });
+      $('btnZoomReset').addEventListener('click', () => { state.zoom = 1.0; applyZoom(); });
+      $('btnFsOpen').addEventListener('click', () => { $('modalFs').classList.remove('hidden'); applyFsZoom(); });
+      $('btnFsClose').addEventListener('click', () => $('modalFs').classList.add('hidden'));
+      $('btnFsIn').addEventListener('click', () => { state.fsZoom = Math.min(2.6, +(state.fsZoom + 0.2).toFixed(2)); applyFsZoom(); });
+      $('btnFsOut').addEventListener('click', () => { state.fsZoom = Math.max(0.7, +(state.fsZoom - 0.2).toFixed(2)); applyFsZoom(); });
+
+      $('btnCopy').addEventListener('click', () => {
+        const r = getRank();
+        const txt = `PROGETTO TORRE — LIV. 3: BOSS FINALE\nOperatore: ${state.operator.toUpperCase()}\nRango: ${r.l} (${r.t})\nTempo: ${state.emerg ? '>60:00' : fmt(INITIAL_SEC - state.time)} | Errori: ${state.totalErr} | Indizi: ${4 - state.tokens}/4`;
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); $('copyMsg').textContent = '✔ Report copiato negli appunti!'; } catch (e) {}
+        document.body.removeChild(ta);
+      });
+
+      $('btnRetrySubmit').addEventListener('click', submitScoreToLeaderboard);
+
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('.glossary-term');
+        if (btn) { e.preventDefault(); openGlossaryModal(btn.dataset.term); }
+      });
+      $('btnGlossaryClose').addEventListener('click', () => $('modalGlossary').classList.add('hidden'));
+      $('btnGlossaryOk').addEventListener('click', () => $('modalGlossary').classList.add('hidden'));
+      $('modalGlossary').addEventListener('click', (e) => {
+        if (e.target === $('modalGlossary')) $('modalGlossary').classList.add('hidden');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !$('modalGlossary').classList.contains('hidden')) { $('modalGlossary').classList.add('hidden'); return; }
+        if (e.key === 'Escape' && !$('modalFs').classList.contains('hidden')) { $('modalFs').classList.add('hidden'); return; }
+        if (state.phase === 'start' && e.key === 'Enter' && document.activeElement === $('inputOperator')) { startMission(); return; }
+        if (state.phase !== 'playing' || state.locked) return;
+        if (CHALLENGES[state.idx].type !== 'code') return;
+        if (/^[0-9]$/.test(e.key)) { e.preventDefault(); handleKey(e.key); }
+        else if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); handleKey('CANC'); }
+        else if (e.key === 'Enter') { e.preventDefault(); handleKey('ENTER'); }
+      });
+
+      const savedOp = localStorage.getItem('torre_operatore');
+      if (savedOp && $('inputOperator')) $('inputOperator').value = savedOp;
+
+      window.addEventListener('beforeunload', (e) => {
+        if (state.phase === 'playing') { e.preventDefault(); e.returnValue = ''; }
+      });
+    })();
+  </script>
+</body>
+</html>
